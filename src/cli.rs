@@ -77,6 +77,22 @@ pub(crate) fn arguments(tool: &str, args: &[String]) -> Result<Value> {
 
     while idx < args.len() {
         let arg = &args[idx];
+        // A one-letter option is the long one whose schema entry names it as `short`.
+        let arg = &match arg.strip_prefix('-').filter(|rest| rest.len() == 1) {
+            Some(letter) => properties
+                .iter()
+                .find(|(_, field)| field["short"].as_str() == Some(letter))
+                .map(|(name, _)| format!("--{}", name.replace('_', "-")))
+                .with_context(|| {
+                    format!(
+                        "'{}' takes no option '{}'. {}",
+                        tool,
+                        arg,
+                        options_of(properties)
+                    )
+                })?,
+            None => arg.clone(),
+        };
         idx += 1;
 
         if arg == "--json" {
@@ -281,14 +297,17 @@ pub(crate) fn help_for(tool: &str) -> Result<String> {
     names.sort();
     let width = names
         .iter()
-        .map(|field| field.len() + 2)
+        .map(|field| field.len() + 2 + properties[*field]["short"].as_str().map_or(0, |_| 4))
         .max()
         .unwrap_or(0)
         .min(24);
 
     for field in names {
         let property = &properties[field];
-        let flag = format!("--{}", field.replace('_', "-"));
+        let flag = match property["short"].as_str() {
+            Some(letter) => format!("-{}, --{}", letter, field.replace('_', "-")),
+            None => format!("--{}", field.replace('_', "-")),
+        };
         let kind = match property["type"].as_str() {
             Some(kind) => kind.to_string(),
             None => property["enum"]
@@ -382,6 +401,13 @@ mod tests {
         assert_eq!(parsed["filepath"], "/tmp/x.rs");
         assert_eq!(parsed["start_line"], 40);
         assert_eq!(parsed["end_line"], 80);
+    }
+
+    #[test]
+    fn test_a_short_option_is_the_one_the_schema_names() {
+        let parsed = arguments("edit", &args(&["/tmp/x.rs", "-s", "delete 1#abcd"])).unwrap();
+        assert_eq!(parsed["script"], "delete 1#abcd");
+        assert!(arguments("edit", &args(&["/tmp/x.rs", "-q", "x"])).is_err());
     }
 
     #[test]

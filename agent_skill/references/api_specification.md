@@ -47,7 +47,7 @@ Print a file's lines with the ids that edit them, or with only_ids the ids and l
 | `filepath` | `string` | yes | Path to the file, relative to the working directory or absolute |
 | `filepaths` | `array` |  | More files to read in the same call, answered with one block each. A path after the first on the command line lands here. |
 | `fixed_string` | `boolean` |  | If true, 'query' is searched for literally rather than as a regular expression. |
-| `only_ids` | `boolean` |  | If true, answers with [id, line number] pairs instead of the lines themselves. |
+| `only_ids` | `boolean` |  | If true, answers with one id\|line-number row per line instead of the lines themselves. |
 | `query` | `string` |  | Optional regular expression; only lines matching it are returned. Matched against the file's own lines, so it is unaffected by how the response is printed. Prefix with (?i) to ignore case. |
 | `start_line` | `integer` |  | 1-indexed starting line number (inclusive) |
 
@@ -92,10 +92,14 @@ With `only_ids`:
 }
 ```
 
+```text
+1#77cf|1
+2#bcb4|2
+3#8d90|3
+```
 ```json
 {
   "enclosing_contexts": [{"end":4,"name":"fn:main","start":1}],
-  "lines": [["1#77cf",1],["2#bcb4",2],["3#8d90",3]],
   "showing_end": 3,
   "showing_start": 1,
   "total_bytes": 51,
@@ -113,6 +117,7 @@ Apply edits transactionally to a file. Answers with the lines it wrote, each as 
 | `dry_run` | `boolean` |  | If true, returns the unified diff and the syntax result the edits would produce, without writing to disk or assigning line IDs. The response carries a preview_id whatever the verdict; pass it back as 'apply' to commit that exact batch without resending it. |
 | `edits` | `array` |  |  |
 | `filepath` | `string` | yes | Path to the file, relative to the working directory or absolute |
+| `script` | `string` |  | The edits as an edit script, the format stdin takes. Use it where a command cannot carry a heredoc. Ignored when 'edits' is given. |
 
 Each entry of `edits`:
 

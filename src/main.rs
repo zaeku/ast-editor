@@ -141,18 +141,18 @@ async fn run_edit(args: &[String]) -> anyhow::Result<String> {
 
     // Reading stdin is what makes this command the script form, so it happens
     // only when nothing on the command line already carries the edits.
-    if !given.contains_key("edits") && !given.contains_key("apply") {
+    if !["edits", "apply", "script"]
+        .iter()
+        .any(|key| given.contains_key(*key))
+    {
         let mut script = String::new();
         std::io::stdin()
             .read_to_string(&mut script)
             .context("Failed to read the edit script from stdin")?;
         if script.trim().is_empty() {
-            anyhow::bail!(
-                "The edit script is empty. It is read from stdin, so pass it as a heredoc."
-            );
+            anyhow::bail!("The edit script is empty. Pass it with -s, or on stdin as a heredoc.");
         }
-        let edits = crate::tools::script::parse(&script)?;
-        given.insert("edits".to_string(), serde_json::to_value(edits)?);
+        given.insert("script".to_string(), serde_json::Value::String(script));
     }
 
     call_with("edit", arguments).await

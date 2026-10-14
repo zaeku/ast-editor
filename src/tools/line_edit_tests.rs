@@ -65,7 +65,7 @@ fn view_range(
     let ids_val: serde_json::Value = serde_json::from_str(&res.metadata_json)?;
 
     let mut lines = Vec::new();
-    if let Some(ref text) = res.lines_text {
+    if let (Some(ref text), false) = (&res.lines_text, only_ids.unwrap_or(false)) {
         let mut current_id = String::new();
         let mut current_n = 0;
         let mut current_content = String::new();
@@ -91,11 +91,9 @@ fn view_range(
             lines.push(serde_json::json!([current_id, current_n, current_content]));
         }
     } else {
-        for id_entry in ids_val["lines"].as_array().unwrap() {
-            let id_arr = id_entry.as_array().unwrap();
-            let id = id_arr[0].as_str().unwrap();
-            let n = id_arr[1].as_u64().unwrap() as usize;
-            lines.push(serde_json::json!([id, n]));
+        for row in res.lines_text.as_deref().unwrap_or_default().lines() {
+            let (id, n) = row.split_once('|').unwrap();
+            lines.push(serde_json::json!([id, n.parse::<usize>().unwrap()]));
         }
     }
 

@@ -34,9 +34,11 @@ The options are the schema. Pass any parameter `ast-editor skill api` lists as
 A shape no option can carry, such as an array of edits, goes in as
 `--json '{...}'`; a whole argument object still works as one JSON string.
 
-**Editing uses a script on stdin, not JSON.** What `edit` reads depends on the
-options it was given:
+**Editing uses a script, not JSON.** What `edit` reads depends on the options it
+was given:
 
+- `-s <script>` → the script is that argument. Use it where a harness approves
+  a command by name and a `<<` redirection breaks that approval.
 - No option says what to change → the script on stdin does.
 - `--apply <preview_id>` or `--json '{"edits":[...]}'` → `edit` does not read
   stdin at all.
@@ -180,8 +182,8 @@ ids, the numbers and the text each stand in one column. Nothing has to be
 cross-referenced against a table, and the text column shows a line's own
 indentation. `view` breaks a line too long for one row at a fixed count of
 characters onto `│:` and `└:` rows; those rows join back to exactly what the
-file holds, because the break adds and removes nothing. `--only-ids` answers
-with ids and line numbers as JSON instead.
+file holds, because the break adds and removes nothing. `--only-ids` drops the
+text and prints `<id>|<line>` alone, one row per line.
 
 ---
 

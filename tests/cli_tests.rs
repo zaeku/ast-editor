@@ -105,7 +105,21 @@ fn json_block(stdout: &[u8]) -> serde_json::Value {
         .take_while(|line| !line.starts_with("```"))
         .collect::<Vec<_>>()
         .join("\n");
-    serde_json::from_str(&body).unwrap_or_else(|err| panic!("{}\n  in: {}", err, text))
+    let mut block: serde_json::Value =
+        serde_json::from_str(&body).unwrap_or_else(|err| panic!("{}\n  in: {}", err, text));
+    // `--only-ids` prints its `id|n` rows in a `text` block of their own.
+    let rows: Vec<serde_json::Value> = text
+        .lines()
+        .skip_while(|line| *line != "```text")
+        .skip(1)
+        .take_while(|line| !line.starts_with("```"))
+        .filter_map(|row| row.split_once('|'))
+        .filter_map(|(id, n)| Some(serde_json::json!([id, n.parse::<u64>().ok()?])))
+        .collect();
+    if !rows.is_empty() {
+        block["lines"] = serde_json::Value::Array(rows);
+    }
+    block
 }
 
 #[test]

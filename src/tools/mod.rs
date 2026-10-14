@@ -155,7 +155,12 @@ impl ToolDispatcher {
                     .with_context(|| format!("reading {}", path))?;
 
                     if let Some(code) = res.lines_text {
-                        blocks.push(fenced(fence_language(path), &code));
+                        let language = if only_ids.unwrap_or(false) {
+                            "text"
+                        } else {
+                            fence_language(path)
+                        };
+                        blocks.push(fenced(language, &code));
                     }
                     if paths.len() == 1 {
                         blocks.push(fenced("json", &res.metadata_json));
@@ -195,8 +200,15 @@ impl ToolDispatcher {
                 {
                     edit::apply_preview(&repository, filepath, preview_id, parser_manager).await?
                 } else {
-                    let edits_val = arguments.get("edits").context("Missing edits array")?;
-                    let edits: Vec<line_id::LineEdit> = serde_json::from_value(edits_val.clone())?;
+                    let edits: Vec<line_id::LineEdit> = match arguments.get("edits") {
+                        Some(edits_val) => serde_json::from_value(edits_val.clone())?,
+                        None => script::parse(
+                            arguments
+                                .get("script")
+                                .and_then(|v| v.as_str())
+                                .context("Missing edits array or script")?,
+                        )?,
+                    };
                     if dry_run {
                         // The diff is the point of a dry run, so it is a block
                         // to read rather than a string to unescape.

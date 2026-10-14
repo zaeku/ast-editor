@@ -57,9 +57,6 @@ pub(crate) fn view_lines(
         "  \"enclosing_contexts\": {}",
         serde_json::to_string(&enclosing_list)?
     ));
-    if only_ids_bool {
-        parts.push(format!("  \"lines\": {}", serde_json::to_value(&all_ids)?));
-    }
     if let Some(msg) = message {
         parts.push(format!("  \"message\": {}", serde_json::to_string(&msg)?));
     }
@@ -73,7 +70,11 @@ pub(crate) fn view_lines(
 
     let metadata_json = format!("{{\n{}\n}}", parts.join(",\n"));
     let lines_text = if only_ids_bool {
-        None
+        let pairs: Vec<String> = all_ids
+            .iter()
+            .map(|pair| format!("{}|{}", pair[0].as_str().unwrap_or_default(), pair[1]))
+            .collect();
+        Some(pairs.join("\n"))
     } else {
         Some(all_formatted_text.join("\n"))
     };
@@ -393,7 +394,7 @@ mod tests {
         let ids_val: serde_json::Value = serde_json::from_str(&res.metadata_json)?;
 
         let mut lines = Vec::new();
-        if let Some(ref text) = res.lines_text {
+        if let (Some(ref text), false) = (&res.lines_text, only_ids.unwrap_or(false)) {
             let mut current_id = String::new();
             let mut current_n = 0;
             let mut current_content = String::new();
@@ -422,11 +423,9 @@ mod tests {
                 lines.push(serde_json::json!([current_id, current_n, current_content]));
             }
         } else {
-            for id_entry in ids_val["lines"].as_array().unwrap() {
-                let id_arr = id_entry.as_array().unwrap();
-                let id = id_arr[0].as_str().unwrap();
-                let n = id_arr[1].as_u64().unwrap() as usize;
-                lines.push(serde_json::json!([id, n]));
+            for row in res.lines_text.as_deref().unwrap_or_default().lines() {
+                let (id, n) = row.split_once('|').unwrap();
+                lines.push(serde_json::json!([id, n.parse::<usize>().unwrap()]));
             }
         }
 

@@ -86,7 +86,7 @@
         },
         "only_ids": {
           "type": "boolean",
-          "description": "If true, answers with [id, line number] pairs instead of the lines themselves."
+          "description": "If true, answers with one id|line-number row per line instead of the lines themselves."
         },
         "query": {
           "type": "string",
@@ -182,6 +182,11 @@
           "type": "boolean",
           "default": false,
           "description": "If true, returns the unified diff and the syntax result the edits would produce, without writing to disk or assigning line IDs. The response carries a preview_id whatever the verdict; pass it back as 'apply' to commit that exact batch without resending it."
+        },
+        "script": {
+          "type": "string",
+          "short": "s",
+          "description": "The edits as an edit script, the format stdin takes. Use it where a command cannot carry a heredoc. Ignored when 'edits' is given."
         },
         "apply": {
           "type": "string",

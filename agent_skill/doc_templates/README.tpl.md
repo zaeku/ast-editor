@@ -73,8 +73,9 @@ Options are the tool's own parameters, derived from its schema, so anything
 to the working directory, and several of them can be given at once. A shape no
 option can carry goes in as `--json '{...}'`.
 
-Editing has a second form that takes a script on stdin, so code needs no
-escaping at all — `ast-editor skill usage` has the worked examples:
+Editing has a second form that takes a script on stdin, or as the argument to
+`-s`, so code needs no escaping at all — `ast-editor skill usage` has the
+worked examples:
 
 ```bash
 ast-editor edit src/config.rs <<'EOF'
@@ -139,8 +140,8 @@ ast-editor view src/main.rs 1,3
 
 {{view_output_default}}
 
-`--only-ids` leaves the text out and answers with the pairs alone, which is what
-an edit needs:
+`--only-ids` leaves the text out and answers with one `id|n` row per line, which
+is what an edit needs:
 
 {{view_output_only_ids}}
 

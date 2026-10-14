@@ -54,7 +54,21 @@ fn json_block(stdout: &[u8]) -> serde_json::Value {
         .take_while(|line| !line.starts_with("```"))
         .collect::<Vec<_>>()
         .join("\n");
-    serde_json::from_str(&body).unwrap_or_else(|err| panic!("{}\n  in: {}", err, text))
+    let mut block: serde_json::Value =
+        serde_json::from_str(&body).unwrap_or_else(|err| panic!("{}\n  in: {}", err, text));
+    // `--only-ids` prints its `id|n` rows in a `text` block of their own.
+    let rows: Vec<serde_json::Value> = text
+        .lines()
+        .skip_while(|line| *line != "```text")
+        .skip(1)
+        .take_while(|line| !line.starts_with("```"))
+        .filter_map(|row| row.split_once('|'))
+        .filter_map(|(id, n)| Some(serde_json::json!([id, n.parse::<u64>().ok()?])))
+        .collect();
+    if !rows.is_empty() {
+        block["lines"] = serde_json::Value::Array(rows);
+    }
+    block
 }
 
 /// The ids of a file's lines, in order.
@@ -98,6 +112,25 @@ fn test_every_operation_lands() {
     assert_eq!(
         std::fs::read_to_string(&file).unwrap(),
         "fn main() {\n    let a = 10;\n    let b = 2;\n    let inserted = 0;\n}\n"
+    );
+}
+
+#[test]
+fn test_a_script_given_with_s_lands_without_stdin() {
+    let file = scratch("inline", "inline.rs", "fn main() {\n    let a = 1;\n}\n");
+    let id = ids("inline", &file);
+
+    let script = format!("replace {} ```\n    let a = 2;\n```\n", id[1]);
+    // The empty stdin shows the script came from the argument.
+    let out = edit("inline", &file, &["-s", &script], "");
+    assert!(
+        out.status.success(),
+        "{}",
+        String::from_utf8_lossy(&out.stderr)
+    );
+    assert_eq!(
+        std::fs::read_to_string(&file).unwrap(),
+        "fn main() {\n    let a = 2;\n}\n"
     );
 }
 

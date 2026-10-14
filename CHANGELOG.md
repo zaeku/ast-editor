@@ -4,6 +4,34 @@ What changed for someone who uses `ast-editor`, newest first. Why it changed is
 in the commit that changed it, and what the project holds true is in
 `decisions/`.
 
+## 0.5.0 — 2026-10-14
+
+A minor release rather than a patch: `--only-ids` answers in a form a caller
+that parsed the old one has to read differently.
+
+### Changed
+
+- **`--only-ids` prints `id|n` rows, not a JSON array.** The pairs used to sit
+  in the JSON block as `"lines": [["1#754a",1], …]`. They are now a `text` block
+  of their own, one line each, in the form `view` already puts in front of a
+  line's text:
+
+  ```text
+  1#754a|1
+  2#da39|2
+  ```
+
+  The JSON block keeps the metadata alone. The answer is about a third smaller,
+  and the line number stays beside its id, so finding the id for line 137 needs
+  no counting.
+
+### Added
+
+- **`edit -s <script>` takes the edit script as an argument.** It is the same
+  format stdin takes. A harness that approves a command by its name refuses one
+  carrying a `<<` redirection, and this form needs none. The parameter is
+  `script`, so `--script` and the JSON form take it too.
+
 ## 0.4.0 — 2026-09-17
 
 A minor release rather than a patch: a batch that used to be written with a note

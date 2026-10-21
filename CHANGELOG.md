@@ -4,6 +4,24 @@ What changed for someone who uses `ast-editor`, newest first. Why it changed is
 in the commit that changed it, and what the project holds true is in
 `decisions/`.
 
+## 0.5.1 — 2026-10-21
+
+### Changed
+
+- **An edit script's fence may open on the line below its directive.** The way
+  a Markdown code block opens is the way most callers wrote it on the first
+  try, and it was refused with a hint to move the fence up a line. It is taken
+  now, with or without a language tag after the backticks:
+
+  ````text
+  replace 18#67c1
+  ```rust
+  agy -p "Explain the authentication flow."
+  ```
+  ````
+
+  A fence at the end of the directive line works as before.
+
 ## 0.5.0 — 2026-10-14
 
 A minor release rather than a patch: `--only-ids` answers in a form a caller

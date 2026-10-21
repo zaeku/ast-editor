@@ -4,6 +4,15 @@ What changed for someone who uses `ast-editor`, newest first. Why it changed is
 in the commit that changed it, and what the project holds true is in
 `decisions/`.
 
+## 0.6.1 — 2026-10-21
+
+### Changed
+
+- **An answer that is only the lines it wrote prints no JSON block.** An edit
+  that left every other line where it was and had nothing to report printed
+  its rows and then an empty `{}`. The rows block stands alone now. An answer
+  with neither rows nor anything to report still prints `{}`.
+
 ## 0.6.0 — 2026-10-21
 
 A minor release rather than a patch: `edit` and `create` answer in a form a

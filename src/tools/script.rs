@@ -28,6 +28,20 @@ pub(crate) fn parse(script: &str) -> Result<Vec<LineEdit>> {
         let (directive, fence) = split_fence(line);
         let words: Vec<&str> = directive.split_whitespace().collect();
 
+        // The fence may also open on the line below, alone or with a language tag
+        // after it, the way a Markdown code block opens.
+        let fence = match fence {
+            None if takes_payload(words.first().copied().unwrap_or_default()) => {
+                match lines.get(idx).and_then(|next| opening_fence(next)) {
+                    Some(len) => {
+                        idx += 1;
+                        Some(len)
+                    }
+                    None => None,
+                }
+            }
+            fence => fence,
+        };
         let payload = match fence {
             None => None,
             Some(len) => {
@@ -53,6 +67,23 @@ fn split_fence(line: &str) -> (&str, Option<usize>) {
     } else {
         (trimmed, None)
     }
+}
+
+/// The length of a fence that opens a block on a line of its own: three or more
+/// backticks, then optionally one word naming a language.
+fn opening_fence(line: &str) -> Option<usize> {
+    let trimmed = line.trim();
+    let backticks = trimmed.len() - trimmed.trim_start_matches('`').len();
+    let tag = &trimmed[backticks..];
+    (backticks >= 3 && !tag.contains(char::is_whitespace) && !tag.contains('`'))
+        .then_some(backticks)
+}
+
+fn takes_payload(op_name: &str) -> bool {
+    matches!(
+        op_name,
+        "replace" | "insert_after" | "insert_before" | "append" | "prepend"
+    )
 }
 
 /// Collect a payload up to its closing fence, returning it and the index of the
@@ -114,13 +145,10 @@ fn directive_to_edit(
         );
     }
 
-    let takes_payload = matches!(
-        op_name,
-        "replace" | "insert_after" | "insert_before" | "append" | "prepend"
-    );
+    let takes_payload = takes_payload(op_name);
     if takes_payload && payload.is_none() {
         bail!(
-            "line {}: '{}' needs content. End the line with ``` and put the new lines under it.",
+            "line {}: '{}' needs content. Open a ``` block for it, at the end of the line or on the line below.",
             line,
             op_name
         );

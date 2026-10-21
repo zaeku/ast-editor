@@ -135,6 +135,40 @@ fn test_a_script_given_with_s_lands_without_stdin() {
 }
 
 #[test]
+fn test_a_fence_may_open_on_the_line_below_its_directive() {
+    let file = scratch(
+        "below",
+        "below.rs",
+        "fn main() {\n    let a = 1;\n    let b = 2;\n}\n",
+    );
+    let id = ids("below", &file);
+
+    let script = format!(
+        "replace {}\n```\n    let a = 10;\n```\ninsert_after {}\n```rust\n    let c = 3;\n```\n",
+        id[1], id[2]
+    );
+    let out = edit("below", &file, &[], &script);
+    assert!(
+        out.status.success(),
+        "{}",
+        String::from_utf8_lossy(&out.stderr)
+    );
+    assert_eq!(
+        std::fs::read_to_string(&file).unwrap(),
+        "fn main() {\n    let a = 10;\n    let b = 2;\n    let c = 3;\n}\n"
+    );
+
+    // An op that takes no content still refuses a block, wherever it opens.
+    let refused = edit(
+        "below",
+        &file,
+        &[],
+        &format!("delete {}\n```\nx\n```\n", id[2]),
+    );
+    assert!(!refused.status.success());
+}
+
+#[test]
 fn test_a_line_changed_earlier_in_the_batch_cannot_be_targeted_again() {
     let body = "fn main() {\n    let a = 1;\n}\n";
     let file = scratch("restage", "r.rs", body);

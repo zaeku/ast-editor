@@ -44,7 +44,8 @@ was given:
   stdin at all.
 
 Write one directive per line, and fence each payload with three or more
-backticks. If the payload itself contains a line of three backticks, open with
+backticks. The opening fence goes at the end of the directive line or alone on
+the line below it. If the payload itself contains a line of three backticks, open with
 four: the closing fence must be at least as long, exactly as in Markdown. Code
 goes in as written — no quoting, no `\n`, no escaping of any kind:
 

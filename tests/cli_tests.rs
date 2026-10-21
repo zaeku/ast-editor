@@ -105,8 +105,12 @@ fn json_block(stdout: &[u8]) -> serde_json::Value {
         .take_while(|line| !line.starts_with("```"))
         .collect::<Vec<_>>()
         .join("\n");
-    let mut block: serde_json::Value =
-        serde_json::from_str(&body).unwrap_or_else(|err| panic!("{}\n  in: {}", err, text));
+    // An answer whose JSON would be empty prints none.
+    let mut block: serde_json::Value = if text.lines().any(|line| line == "```json") {
+        serde_json::from_str(&body).unwrap_or_else(|err| panic!("{}\n  in: {}", err, text))
+    } else {
+        serde_json::json!({})
+    };
     // `--only-ids` prints its `id|n` rows in a `text` block of their own.
     let rows: Vec<serde_json::Value> = text
         .lines()

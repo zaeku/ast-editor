@@ -253,7 +253,8 @@ pub(crate) fn fenced(language: &str, body: &str) -> String {
 
 /// An answer whose JSON carries a list of `[id, line]` pairs under `key`, printed
 /// as those pairs in `id|n` rows, the form `view --only-ids` prints, followed by
-/// the rest of the JSON. An empty list prints no rows block.
+/// the rest of the JSON. An empty list prints no rows block, and a JSON with
+/// nothing left in it prints no block unless it is the only one.
 pub(crate) fn fence_answer(json: &str, key: &str) -> Result<String> {
     let mut answer: serde_json::Value = serde_json::from_str(json)?;
     let pairs = answer.as_object_mut().and_then(|fields| fields.remove(key));
@@ -272,7 +273,10 @@ pub(crate) fn fence_answer(json: &str, key: &str) -> Result<String> {
     if !rows.is_empty() {
         blocks.push(fenced("text", &rows.join("\n")));
     }
-    blocks.push(fenced("json", &render_fields(&answer)));
+    let has_fields = answer.as_object().is_none_or(|fields| !fields.is_empty());
+    if has_fields || blocks.is_empty() {
+        blocks.push(fenced("json", &render_fields(&answer)));
+    }
     Ok(blocks.join("\n"))
 }
 

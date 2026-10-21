@@ -1100,7 +1100,7 @@ fn a_move_lands_where_it_was_addressed() {
         // The answer is addressed to the next edit, so the ids it names have to
         // be the lines that moved, where they now are.
         let moved = json_block(&out.stdout);
-        let named: Vec<&str> = moved["modified_lines"]
+        let named: Vec<&str> = moved["lines"]
             .as_array()
             .unwrap()
             .iter()
@@ -1404,9 +1404,9 @@ fn a_line_number_is_spent_once_and_never_reissued() {
         "{}",
         String::from_utf8_lossy(&out.stderr)
     );
-    let minted: Vec<i64> = json_block(&out.stdout)["modified_lines"]
+    let minted: Vec<i64> = json_block(&out.stdout)["lines"]
         .as_array()
-        .expect("no modified_lines")
+        .expect("no written lines")
         .iter()
         .map(|pair| seq(pair[0].as_str().unwrap()))
         .collect();
@@ -1458,9 +1458,9 @@ fn a_line_number_is_spent_once_and_never_reissued() {
         &file,
         &format!("insert_after {anchor} ```\nC\n```\n"),
     );
-    let after: Vec<i64> = json_block(&out.stdout)["modified_lines"]
+    let after: Vec<i64> = json_block(&out.stdout)["lines"]
         .as_array()
-        .expect("no modified_lines")
+        .expect("no written lines")
         .iter()
         .map(|pair| seq(pair[0].as_str().unwrap()))
         .collect();
@@ -1575,8 +1575,8 @@ fn a_span_of_one_line_is_one_line() {
     }
 }
 
-/// A delete writes no line, so `modified_lines` is empty and what it did say is
-/// carried by the run of lines that moved up into the hole. Taking the last
+/// A delete writes no line, so it prints no rows of written lines, and what it
+/// did say is carried by the run of lines that moved up into the hole. Taking the last
 /// line out moves nothing, so there is no run and the answer names none.
 #[test]
 fn deleting_the_last_line_renumbers_nothing() {
@@ -1592,8 +1592,8 @@ fn deleting_the_last_line_renumbers_nothing() {
 
     let answer = json_block(&out.stdout);
     assert_eq!(
-        answer["modified_lines"].as_array().map(Vec::len),
-        Some(0),
+        answer["lines"].as_array().map_or(0, Vec::len),
+        0,
         "a delete wrote a line: {answer}"
     );
     assert!(

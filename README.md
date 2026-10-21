@@ -145,7 +145,7 @@ ast-editor view src/main.rs 1,3
 ```
 ```json
 {
-  "enclosing_contexts": [{"end":4,"name":"fn:main","start":1}],
+  "enclosing_contexts": [{"name":"fn:main","start":1,"end":4}],
   "showing_end": 3,
   "showing_start": 1,
   "total_bytes": 51,
@@ -163,7 +163,7 @@ is what an edit needs:
 ```
 ```json
 {
-  "enclosing_contexts": [{"end":4,"name":"fn:main","start":1}],
+  "enclosing_contexts": [{"name":"fn:main","start":1,"end":4}],
   "showing_end": 3,
   "showing_start": 1,
   "total_bytes": 51,
@@ -190,15 +190,15 @@ is an error rather than zero matches.
 
 ### `edit`
 
-Apply edits transactionally to a file. Answers with the lines it wrote, each as [id, line number], and with the runs of lines it left at a new number, so a following edit needs no second read.
+Apply edits transactionally to a file. Answers with the lines it wrote, each as an id|line row, and with the runs of lines it left at a new number, so a following edit needs no second read.
 
 * `replace`, `replace_substring`, `insert_before`, `insert_after`, `delete`,
   `move`.
 * An address is one id, or `<start_id>,<end_id>` for a span — the comma `view`
   already reads in `40,80`. `replace`, `delete` and `move` take a span; the
   others act at one line and say so if given two.
-* The answer is `modified_lines`, each entry a line the batch wrote as
-  `[id, line number]`, and `renumbered`, each entry a run of lines the batch
+* The answer is the lines the batch wrote, one `id|line` row each, and
+  `renumbered`, each entry a run of lines the batch
   left at a new number, each naming the ids of its first and last line and where
   those two landed.
 * Content is line-terminated text: an empty payload is no lines, so a `replace`
@@ -219,13 +219,14 @@ insert_after 1#77cf ```
 EOF
 ```
 
+```text
+5#b7a3|2
+2#9639|3
+```
 ```json
 {
-  "modified_lines": [
-    ["5#b7a3",2], ["2#9639",3]
-  ],
   "renumbered": [
-    {"range": ["2#9639", "2#9639"], "line_numbers": [3, 3]}
+    {"range":["2#9639","2#9639"],"line_numbers":[3,3]}
   ]
 }
 ```
@@ -246,14 +247,14 @@ EOF
 ```
 ```json
 {
-  "preview_id": "p1f",
-  "syntax_valid": true
+  "syntax_valid": true,
+  "preview_id": "p1f"
 }
 ```
 
 ### `create`
 
-Write a new file and answer with its lines, each as [id, line number] when asked. Refuses to overwrite a file that exists, so an existing file is changed with edit.
+Write a new file and answer with its lines, each as an id|line row, when asked. Refuses to overwrite a file that exists, so an existing file is changed with edit.
 
 The refusal is `FILE_ALREADY_EXISTS`, and it is deliberate: rewriting a whole
 file to change part of it is how a file gets truncated when something goes
@@ -263,13 +264,16 @@ wrong halfway.
 ast-editor create src/new.rs --content 'fn main() {}' --return-ids
 ```
 
+```text
+1#77cf|1
+2#bcb4|2
+3#8d90|3
+4#c2b7|4
+```
 ```json
 {
-  "lines": [
-    ["1#77cf",1], ["2#bcb4",2], ["3#8d90",3], ["4#c2b7",4]
-  ],
-  "total_bytes": 51,
-  "total_lines": 4
+  "total_lines": 4,
+  "total_bytes": 51
 }
 ```
 

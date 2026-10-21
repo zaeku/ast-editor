@@ -87,16 +87,17 @@ past a validation it failed; `syntax_valid` is `null` where no grammar covers
 the file, so the edit was written without being checked at all; and a
 `message` or a `warnings` array carries what was worth saying.
 
-A `lines` or `modified_lines` array holds one entry per line, `[id, line
-number]`, in file order — so the id and where it landed arrive together and a
-following edit needs no second read.
+A list of lines — the ones `view --only-ids` reads, `create` writes or `edit`
+writes — comes in a `text` block of its own, one `<id>|<line>` row per line in
+file order, so the id and where it landed arrive together and a following edit
+needs no second read.
 
 A `renumbered` array holds one entry per run of lines that an edit left at a new
 number, `{"range": [first_id, last_id], "line_numbers": [first, last]}`. The
 lines inside a run are
 contiguous and in order, so its two ends give the number of every line between
-them. A `delete` writes nothing, so it answers with an empty `modified_lines`
-and the run that moved up into the hole.
+them. A `delete` writes nothing, so it answers with no rows block, only the run
+that moved up into the hole.
 
 **A response is a sequence of fenced blocks**, named by what they hold: the
 file's own language for code, `diff` for a diff, `json` for the data. So code

@@ -109,7 +109,7 @@
   },
   {
     "name": "edit",
-    "description": "Apply edits transactionally to a file. Answers with the lines it wrote, each as [id, line number], and with the runs of lines it left at a new number, so a following edit needs no second read.",
+    "description": "Apply edits transactionally to a file. Answers with the lines it wrote, each as an id|line row, and with the runs of lines it left at a new number, so a following edit needs no second read.",
     "inputSchema": {
       "type": "object",
       "properties": {
@@ -190,7 +190,7 @@
         },
         "apply": {
           "type": "string",
-          "description": "A preview_id from an earlier dry_run, e.g. 'p1f'. Applies the batch that preview validated and returns its modified_lines. Supply 'filepath' with it; 'edits' is not needed and is ignored. A preview id is single-use, and is refused once the file has changed under it."
+          "description": "A preview_id from an earlier dry_run, e.g. 'p1f'. Applies the batch that preview validated and returns the lines it wrote. Supply 'filepath' with it; 'edits' is not needed and is ignored. A preview id is single-use, and is refused once the file has changed under it."
         }
       },
       "required": [
@@ -200,7 +200,7 @@
   },
   {
     "name": "create",
-    "description": "Write a new file and answer with its lines, each as [id, line number] when asked. Refuses to overwrite a file that exists, so an existing file is changed with edit.",
+    "description": "Write a new file and answer with its lines, each as an id|line row, when asked. Refuses to overwrite a file that exists, so an existing file is changed with edit.",
     "inputSchema": {
       "type": "object",
       "properties": {
@@ -215,7 +215,7 @@
         "return_ids": {
           "type": "boolean",
           "default": false,
-          "description": "If true, answers with the new file's lines, each as [id, line number]. Set to false to omit them and save tokens."
+          "description": "If true, answers with the new file's lines, each as an id|line row. Set to false to omit them and save tokens."
         }
       },
       "required": [

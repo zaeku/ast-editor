@@ -223,7 +223,7 @@ impl ToolDispatcher {
                     }
                     edit::edit_lines(&repository, filepath, edits, parser_manager).await?
                 };
-                Ok(fenced("json", &text))
+                crate::tools::formatter::fence_answer(&text, "modified_lines")
             }
             "create" => {
                 let filepath = arguments
@@ -237,7 +237,7 @@ impl ToolDispatcher {
                 let return_ids = arguments.get("return_ids").and_then(|v| v.as_bool());
                 let repository = repository::SqliteFileStore;
                 let text = create::create_lines(&repository, filepath, content, return_ids)?;
-                Ok(fenced("json", &text))
+                crate::tools::formatter::fence_answer(&text, "lines")
             }
             _ => bail!("Unknown tool: {}", name),
         }

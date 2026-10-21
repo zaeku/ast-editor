@@ -251,6 +251,56 @@ pub(crate) fn fenced(language: &str, body: &str) -> String {
     format!("{}{}\n{}\n{}", fence, language, body, fence)
 }
 
+/// An answer whose JSON carries a list of `[id, line]` pairs under `key`, printed
+/// as those pairs in `id|n` rows, the form `view --only-ids` prints, followed by
+/// the rest of the JSON. An empty list prints no rows block.
+pub(crate) fn fence_answer(json: &str, key: &str) -> Result<String> {
+    let mut answer: serde_json::Value = serde_json::from_str(json)?;
+    let pairs = answer.as_object_mut().and_then(|fields| fields.remove(key));
+    let rows: Vec<String> = pairs
+        .as_ref()
+        .and_then(serde_json::Value::as_array)
+        .map(|pairs| {
+            pairs
+                .iter()
+                .filter_map(|pair| Some(format!("{}|{}", pair[0].as_str()?, pair[1])))
+                .collect()
+        })
+        .unwrap_or_default();
+
+    let mut blocks = Vec::new();
+    if !rows.is_empty() {
+        blocks.push(fenced("text", &rows.join("\n")));
+    }
+    blocks.push(fenced("json", &render_fields(&answer)));
+    Ok(blocks.join("\n"))
+}
+
+/// One field to a row, and a list of objects one object to a row.
+fn render_fields(answer: &serde_json::Value) -> String {
+    let Some(fields) = answer.as_object().filter(|fields| !fields.is_empty()) else {
+        return answer.to_string();
+    };
+    let rows: Vec<String> = fields
+        .iter()
+        .map(|(name, value)| {
+            let value = match value.as_array() {
+                Some(items) if items.iter().any(serde_json::Value::is_object) => format!(
+                    "[\n{}\n  ]",
+                    items
+                        .iter()
+                        .map(|item| format!("    {item}"))
+                        .collect::<Vec<_>>()
+                        .join(",\n")
+                ),
+                _ => value.to_string(),
+            };
+            format!("  {}: {}", serde_json::Value::from(name.as_str()), value)
+        })
+        .collect();
+    format!("{{\n{}\n}}", rows.join(",\n"))
+}
+
 /// What a block of this file's lines is called on its fence.
 pub(crate) fn fence_language(filepath: &str) -> &'static str {
     let ext = std::path::Path::new(filepath)

@@ -57,10 +57,10 @@ Input:
 
 ```json
 {
-  "end_line": 3,
   "filepath": "/path/to/project/create_ids.rs",
-  "only_ids": false,
-  "start_line": 1
+  "start_line": 1,
+  "end_line": 3,
+  "only_ids": false
 }
 ```
 
@@ -73,7 +73,7 @@ Output:
 ```
 ```json
 {
-  "enclosing_contexts": [{"end":4,"name":"fn:main","start":1}],
+  "enclosing_contexts": [{"name":"fn:main","start":1,"end":4}],
   "showing_end": 3,
   "showing_start": 1,
   "total_bytes": 51,
@@ -85,10 +85,10 @@ With `only_ids`:
 
 ```json
 {
-  "end_line": 3,
   "filepath": "/path/to/project/create_ids.rs",
-  "only_ids": true,
-  "start_line": 1
+  "start_line": 1,
+  "end_line": 3,
+  "only_ids": true
 }
 ```
 
@@ -99,7 +99,7 @@ With `only_ids`:
 ```
 ```json
 {
-  "enclosing_contexts": [{"end":4,"name":"fn:main","start":1}],
+  "enclosing_contexts": [{"name":"fn:main","start":1,"end":4}],
   "showing_end": 3,
   "showing_start": 1,
   "total_bytes": 51,
@@ -109,11 +109,11 @@ With `only_ids`:
 
 ## `edit`
 
-Apply edits transactionally to a file. Answers with the lines it wrote, each as [id, line number], and with the runs of lines it left at a new number, so a following edit needs no second read.
+Apply edits transactionally to a file. Answers with the lines it wrote, each as an id|line row, and with the runs of lines it left at a new number, so a following edit needs no second read.
 
 | parameter | type | required | description |
 |---|---|---|---|
-| `apply` | `string` |  | A preview_id from an earlier dry_run, e.g. 'p1f'. Applies the batch that preview validated and returns its modified_lines. Supply 'filepath' with it; 'edits' is not needed and is ignored. A preview id is single-use, and is refused once the file has changed under it. |
+| `apply` | `string` |  | A preview_id from an earlier dry_run, e.g. 'p1f'. Applies the batch that preview validated and returns the lines it wrote. Supply 'filepath' with it; 'edits' is not needed and is ignored. A preview id is single-use, and is refused once the file has changed under it. |
 | `dry_run` | `boolean` |  | If true, returns the unified diff and the syntax result the edits would produce, without writing to disk or assigning line IDs. The response carries a preview_id whatever the verdict; pass it back as 'apply' to commit that exact batch without resending it. |
 | `edits` | `array` |  |  |
 | `filepath` | `string` | yes | Path to the file, relative to the working directory or absolute |
@@ -139,69 +139,70 @@ A batch that replaces a span of two lines with one, and inserts after another:
 
 ```json
 {
+  "filepath": "/path/to/project/create_ids.rs",
   "edits": [
     {
-      "content": "    let y = 200;",
       "op": "insert_after",
-      "start_id": "1#77cf"
+      "start_id": "1#77cf",
+      "content": "    let y = 200;"
     },
     {
-      "content": "    let x = 100;",
-      "end_id": "3#8d90",
       "op": "replace",
-      "start_id": "2#bcb4"
+      "start_id": "2#bcb4",
+      "end_id": "3#8d90",
+      "content": "    let x = 100;"
     }
-  ],
-  "filepath": "/path/to/project/create_ids.rs"
-}
-```
-
-```json
-{
-  "modified_lines": [
-    ["5#b7a3",2], ["2#9639",3]
-  ],
-  "renumbered": [
-    {"range": ["2#9639", "2#9639"], "line_numbers": [3, 3]}
   ]
 }
 ```
 
-Every id the batch minted comes back in `modified_lines`, each entry a line as
-`[id, line number]`, so a following edit needs no second read.
+```text
+5#b7a3|2
+2#9639|3
+```
+```json
+{
+  "renumbered": [
+    {"range":["2#9639","2#9639"],"line_numbers":[3,3]}
+  ]
+}
+```
+
+Every line the batch wrote comes back as an `id|line` row in a `text` block
+ahead of the `json` one, so a following edit needs no second read.
 
 A batch that changes how many lines a file has moves every line after it, and
 `renumbered` names those runs: `{"range": [first_id, last_id], "line_numbers":
 [first, last]}` for each. Lines inside a run stay contiguous and in order, so
 its two ends give the
 number of every line between them and nothing in the middle is listed. A
-`delete` writes no line, so it answers with an empty `modified_lines` and the
-run that moved up into the hole; a `replace` given no lines answers the same
+`delete` writes no line, so it answers with no rows block, only the run that
+moved up into the hole; a `replace` given no lines answers the same
 way, because it is the same edit.
 
 ### Previewing a batch
 
 `dry_run` runs the same batch against a copy. The answer carries the unified
 diff and the syntax result; the file and the line ids are untouched, and no
-`modified_lines` come back because nothing was written.
+rows come back because nothing was written.
 
 ```json
 {
-  "dry_run": true,
+  "filepath": "/path/to/project/create_ids.rs",
   "edits": [
     {
-      "content": "    let y = 200;",
       "op": "insert_after",
-      "start_id": "1#77cf"
+      "start_id": "1#77cf",
+      "content": "    let y = 200;"
     },
     {
-      "content": "    let x = 100;",
-      "end_id": "3#8d90",
       "op": "replace",
-      "start_id": "2#bcb4"
+      "start_id": "2#bcb4",
+      "end_id": "3#8d90",
+      "content": "    let x = 100;"
     }
   ],
-  "filepath": "/path/to/project/create_ids.rs"
+  "dry_run": true
 }
 ```
 
@@ -218,8 +219,8 @@ diff and the syntax result; the file and the line ids are untouched, and no
 ```
 ```json
 {
-  "preview_id": "p1f",
-  "syntax_valid": true
+  "syntax_valid": true,
+  "preview_id": "p1f"
 }
 ```
 
@@ -239,30 +240,33 @@ committed with `apply` when you judge the parser wrong.
 
 ## `create`
 
-Write a new file and answer with its lines, each as [id, line number] when asked. Refuses to overwrite a file that exists, so an existing file is changed with edit.
+Write a new file and answer with its lines, each as an id|line row, when asked. Refuses to overwrite a file that exists, so an existing file is changed with edit.
 
 | parameter | type | required | description |
 |---|---|---|---|
 | `content` | `string` | yes | Initial text content of the file. |
 | `filepath` | `string` | yes | Path to the file to write, relative to the working directory or absolute |
-| `return_ids` | `boolean` |  | If true, answers with the new file's lines, each as [id, line number]. Set to false to omit them and save tokens. |
+| `return_ids` | `boolean` |  | If true, answers with the new file's lines, each as an id\|line row. Set to false to omit them and save tokens. |
 
 ### An example
 
 ```json
 {
-  "content": "fn main() {\n    let x = 42;\n    let scratch = 0;\n}\n",
   "filepath": "/path/to/project/create_ids.rs",
+  "content": "fn main() {\n    let x = 42;\n    let scratch = 0;\n}\n",
   "return_ids": true
 }
 ```
 
+```text
+1#77cf|1
+2#bcb4|2
+3#8d90|3
+4#c2b7|4
+```
 ```json
 {
-  "lines": [
-    ["1#77cf",1], ["2#bcb4",2], ["3#8d90",3], ["4#c2b7",4]
-  ],
-  "total_bytes": 51,
-  "total_lines": 4
+  "total_lines": 4,
+  "total_bytes": 51
 }
 ```

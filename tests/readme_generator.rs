@@ -99,10 +99,12 @@ fn generate_readme() {
 
     // Lines 2 and 3 go out together and one line comes back in their place, so
     // the example addresses a span and the file it leaves still parses.
-    let ids = json_of(&out_create_ids);
-    let ids = ids["lines"].as_array().unwrap();
-    // Each entry is [id, line] (card #5).
-    let id_at = |n: usize| ids[n][0].as_str().unwrap().to_string();
+    // Each row is `id|line`.
+    let ids: Vec<String> = out_create_ids
+        .lines()
+        .filter_map(|row| Some(row.split_once('|')?.0.to_string()))
+        .collect();
+    let id_at = |n: usize| ids[n].clone();
     let id_to_insert_after = id_at(0);
     let span_start = id_at(1);
     let span_end = id_at(2);

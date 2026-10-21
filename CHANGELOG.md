@@ -4,6 +4,36 @@ What changed for someone who uses `ast-editor`, newest first. Why it changed is
 in the commit that changed it, and what the project holds true is in
 `decisions/`.
 
+## 0.6.0 — 2026-10-21
+
+A minor release rather than a patch: `edit` and `create` answer in a form a
+caller that parsed the old one has to read differently.
+
+### Changed
+
+- **`edit` and `create` print the lines they wrote as `id|n` rows.** They used
+  to sit in the JSON block as `"modified_lines"` or `"lines"`. They are now a
+  `text` block of their own, the form `view --only-ids` prints, so a list of
+  lines reads the same whichever command answered with it:
+
+  ````text
+  ```text
+  2#0759|2
+  5#d32e|3
+  ```
+  ```json
+  {
+    "renumbered": [
+      {"range":["3#1add","4#c2b7"],"line_numbers":[4,5]}
+    ]
+  }
+  ```
+  ````
+
+  An answer that wrote no line, such as a `delete`, prints no rows block.
+- **A JSON answer's keys print in the order the tool writes them.** They used to
+  come out sorted, so a `renumbered` entry named `line_numbers` before `range`.
+
 ## 0.5.1 — 2026-10-21
 
 ### Changed

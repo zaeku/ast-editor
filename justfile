@@ -78,7 +78,7 @@ release LEVEL='patch' EXECUTE='':
         echo '  3. jj sign && jj git push      master requires a signature'
         echo '  4. just install                so the fences ask this build'
         echo '  5. cargo run --bin check       in decisions/, which refuses a stale binary'
-        echo '  6. cargo publish'
+        echo '  6. just publish'
         echo
         echo 'Rehearsing step 1 without writing anything:'
         # A dirty tree is what cargo-release objects to, and seeing the order is
@@ -89,7 +89,15 @@ release LEVEL='patch' EXECUTE='':
     fi
     cargo release {{LEVEL}} --no-confirm --execute --no-push --no-publish --no-tag
     just install
-    echo 'Now: sign and push, run the decision layer'"'"'s check, then `cargo publish`.'
+    echo 'Now: sign and push, run the decision layer'"'"'s check, then `just publish`.'
+
+# The check `cargo publish` runs builds the packaged copy under its own target
+# directory: in the shared one it takes over the dev binary's fingerprint, and
+# `cargo build` then answers Fresh however `src/` changes.
+
+# Upload the release to crates.io.
+publish:
+    cargo publish --target-dir "$CARGO_TARGET_DIR/publish"
 
 # The grammars are compiled into the binary (D-01M28RAGW19ZZC), so the install
 # is one file and there is nothing beside it to find.

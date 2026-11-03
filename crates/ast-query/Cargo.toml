@@ -1,0 +1,54 @@
+[package]
+name = "ast-query"
+version = "0.1.0"
+edition = "2021"
+authors = ["Park Jaeku <park@jaeku.kr>"]
+rust-version = "1.88"
+description = "Pick a tree-sitter grammar by file extension, parse, and run named template queries for line ranges."
+repository = "https://github.com/zaeku/ast-editor"
+license = "MIT"
+keywords = ["tree-sitter", "ast", "query"]
+
+[dependencies]
+# Minor versions are pinned: a caller passes trees and languages across this
+# crate's boundary, so it has to sit on the same tree-sitter minor.
+tree-sitter = "~0.27.1"
+tree-sitter-language = "0.1.9"
+anyhow = "1.0"
+tree-sitter-rust = { version = "0.24", optional = true }
+tree-sitter-python = { version = "0.25", optional = true }
+tree-sitter-javascript = { version = "0.25", optional = true }
+tree-sitter-typescript = { version = "0.23", optional = true }
+tree-sitter-go = { version = "0.25", optional = true }
+tree-sitter-java = { version = "0.23", optional = true }
+tree-sitter-c = { version = "0.24", optional = true }
+tree-sitter-cpp = { version = "0.23", optional = true }
+tree-sitter-html = { version = "0.23", optional = true }
+tree-sitter-json = { version = "0.24", optional = true }
+tree-sitter-bash = { version = "0.25", optional = true }
+tree-sitter-swift = { version = "0.7.4", optional = true }
+tree-sitter-nix = { version = "0.3", optional = true }
+tree-sitter-lua = { version = "0.5", optional = true }
+tree-sitter-toml-ng = { version = "0.7", optional = true }
+tree-sitter-yaml = { version = "0.7", optional = true }
+
+# One feature per grammar, all on by default. A caller that reads a few
+# languages turns the default off and names them, and the rest are not linked.
+[features]
+default = ["rust", "python", "javascript", "typescript", "go", "java", "c", "cpp", "html", "json", "bash", "swift", "nix", "lua", "toml", "yaml"]
+rust = ["dep:tree-sitter-rust"]
+python = ["dep:tree-sitter-python"]
+javascript = ["dep:tree-sitter-javascript"]
+typescript = ["dep:tree-sitter-typescript"]
+go = ["dep:tree-sitter-go"]
+java = ["dep:tree-sitter-java"]
+c = ["dep:tree-sitter-c"]
+cpp = ["dep:tree-sitter-cpp"]
+html = ["dep:tree-sitter-html"]
+json = ["dep:tree-sitter-json"]
+bash = ["dep:tree-sitter-bash"]
+swift = ["dep:tree-sitter-swift"]
+nix = ["dep:tree-sitter-nix"]
+lua = ["dep:tree-sitter-lua"]
+toml = ["dep:tree-sitter-toml-ng"]
+yaml = ["dep:tree-sitter-yaml"]

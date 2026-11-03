@@ -4,7 +4,7 @@ use serde_json::Value;
 use std::fs;
 use std::path::Path;
 use std::sync::Arc;
-use tree_sitter::{Node, Query, QueryCursor, StreamingIterator};
+use tree_sitter::Node;
 
 use crate::config::{language_name, outline_query};
 use crate::parser::ParserManager;
@@ -61,8 +61,8 @@ fn format_node(
 
     if depth < max_depth {
         for i in 0..node.child_count() {
-            if let Some(child) = node.child(i as u32) {
-                let child_field = node.field_name_for_child(i as u32);
+            if let Some(child) = node.child(i) {
+                let child_field = node.field_name_for_child(i);
                 format_node(child, child_field, code, depth + 1, max_depth, out);
             }
         }
@@ -234,8 +234,8 @@ fn outline_of(
         let Some(query_str) = outline_query(lang_name) else {
             return entries;
         };
-        let query = match Query::new(language, query_str) {
-            Ok(query) => query,
+        let captures = match ast_query::run_query(language, root, code, query_str) {
+            Ok(captures) => captures,
             Err(err) => {
                 tracing::warn!(
                     language = lang_name,
@@ -246,23 +246,19 @@ fn outline_of(
             }
         };
 
-        let mut cursor = QueryCursor::new();
-        let mut found = cursor.matches(&query, root, code.as_bytes());
-        while let Some(m) = found.next() {
-            for capture in m.captures {
-                let node = capture.node;
-                let start_line = node.start_position().row + 1;
-                let end_line = node.end_position().row + 1;
-                let text = node.utf8_text(code.as_bytes()).unwrap_or("");
-                entries.push(OutlineEntry {
-                    kind: query.capture_names()[capture.index as usize].to_string(),
-                    signature: text.lines().next().unwrap_or("").trim().to_string(),
-                    start_line,
-                    end_line,
-                    start_id: line_id_at(repository, file_key, start_line),
-                    end_id: line_id_at(repository, file_key, end_line),
-                });
-            }
+        for capture in captures {
+            let node = capture.node;
+            let start_line = node.start_position().row + 1;
+            let end_line = node.end_position().row + 1;
+            let text = node.utf8_text(code.as_bytes()).unwrap_or("");
+            entries.push(OutlineEntry {
+                kind: capture.capture_name,
+                signature: text.lines().next().unwrap_or("").trim().to_string(),
+                start_line,
+                end_line,
+                start_id: line_id_at(repository, file_key, start_line),
+                end_id: line_id_at(repository, file_key, end_line),
+            });
         }
     }
 

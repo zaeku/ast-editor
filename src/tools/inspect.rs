@@ -4,7 +4,6 @@ use std::fs;
 use std::hash::{Hash, Hasher};
 use std::path::Path;
 use std::sync::Arc;
-use tree_sitter::{Query, QueryCursor, StreamingIterator};
 
 use crate::config::{language_name, template_query};
 use crate::parser::ParserManager;
@@ -52,6 +51,9 @@ pub(crate) struct InspectResult {
 #[derive(Debug, Serialize)]
 pub(crate) struct InspectMatch {
     pub capture_name: String,
+    /// The definition's name, from the `@name` captured in the same match.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub name: Option<String>,
     pub start_line: usize,
     pub end_line: usize,
     /// The line ids `edit` targets, so a match found by structure can be
@@ -142,7 +144,7 @@ pub(crate) async fn run_inspect(
     // than as a search that found no matches.
     let query_str = match (&args.query, &args.template) {
         (Some(q), _) => Some(q.clone()),
-        (None, Some(temp)) => template_query(&lang_name, temp),
+        (None, Some(temp)) => template_query(&lang_name, temp).map(str::to_string),
         (None, None) => None,
     };
 
@@ -156,73 +158,68 @@ pub(crate) async fn run_inspect(
     }
 
     if let Some(ref q_str) = query_str {
-        match Query::new(&language, q_str) {
-            Ok(query) => {
-                let mut cursor = QueryCursor::new();
-                let mut matches_iter = cursor.matches(&query, root_node, code.as_bytes());
+        match ast_query::run_query(&language, root_node, &code, q_str) {
+            Ok(captures) => {
+                for capture in captures {
+                    let node = capture.node;
+                    let capture_name = capture.capture_name;
 
-                while let Some(m) = matches_iter.next() {
-                    for capture in m.captures {
-                        let node = capture.node;
-                        let capture_name =
-                            query.capture_names()[capture.index as usize].to_string();
+                    let start_position = node.start_position();
+                    let end_position = node.end_position();
+                    let node_text = node.utf8_text(code.as_bytes()).unwrap_or("").to_string();
 
-                        let start_position = node.start_position();
-                        let end_position = node.end_position();
-                        let node_text = node.utf8_text(code.as_bytes()).unwrap_or("").to_string();
-
-                        // A definition's code becomes a block of its own,
-                        // read as `view` reads lines.
-                        let definition = if capture_name == "function" || capture_name == "class" {
-                            let start_line = start_position.row + 1;
-                            let end_line = end_position.row + 1;
-
-                            if args.include_code.unwrap_or(true) {
-                                blocks.push(match file_key_opt {
-                                    Some(ref file_key) => definition_lines(
-                                        &repository,
-                                        file_key,
-                                        start_line,
-                                        end_line,
-                                    )
-                                    .unwrap_or_else(|err| {
-                                        tracing::warn!("Failed to read the definition: {:?}", err);
-                                        node_text.clone()
-                                    }),
-                                    None => node_text.clone(),
-                                });
-                            }
-
-                            let mut hasher = std::collections::hash_map::DefaultHasher::new();
-                            node_text.hash(&mut hasher);
-                            let block_hash = format!("{:x}", hasher.finish());
-
-                            Some(InspectDefinition {
-                                r#type: node.kind().to_string(),
-                                start_line,
-                                end_line,
-                                block_hash,
-                            })
-                        } else {
-                            None
-                        };
-
+                    // A definition's code becomes a block of its own,
+                    // read as `view` reads lines.
+                    let definition = if capture_name == "function" || capture_name == "class" {
                         let start_line = start_position.row + 1;
                         let end_line = end_position.row + 1;
-                        matches.push(InspectMatch {
-                            capture_name,
+
+                        if args.include_code.unwrap_or(true) {
+                            blocks.push(match file_key_opt {
+                                Some(ref file_key) => {
+                                    definition_lines(&repository, file_key, start_line, end_line)
+                                        .unwrap_or_else(|err| {
+                                            tracing::warn!(
+                                                "Failed to read the definition: {:?}",
+                                                err
+                                            );
+                                            node_text.clone()
+                                        })
+                                }
+                                None => node_text.clone(),
+                            });
+                        }
+
+                        let mut hasher = std::collections::hash_map::DefaultHasher::new();
+                        node_text.hash(&mut hasher);
+                        let block_hash = format!("{:x}", hasher.finish());
+
+                        Some(InspectDefinition {
+                            r#type: node.kind().to_string(),
                             start_line,
                             end_line,
-                            start_id: line_id_at(&repository, &file_key_opt, start_line),
-                            end_id: line_id_at(&repository, &file_key_opt, end_line),
-                            text: if definition.is_some() {
-                                node_text.lines().next().unwrap_or("").to_string()
-                            } else {
-                                node_text
-                            },
-                            definition,
-                        });
-                    }
+                            block_hash,
+                        })
+                    } else {
+                        None
+                    };
+
+                    let start_line = start_position.row + 1;
+                    let end_line = end_position.row + 1;
+                    matches.push(InspectMatch {
+                        capture_name,
+                        name: capture.name,
+                        start_line,
+                        end_line,
+                        start_id: line_id_at(&repository, &file_key_opt, start_line),
+                        end_id: line_id_at(&repository, &file_key_opt, end_line),
+                        text: if definition.is_some() {
+                            node_text.lines().next().unwrap_or("").to_string()
+                        } else {
+                            node_text
+                        },
+                        definition,
+                    });
                 }
             }
             Err(e) => {

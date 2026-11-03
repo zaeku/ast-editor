@@ -167,7 +167,7 @@ fn gather_syntax_errors(
     if node.has_error() {
         let count = node.child_count();
         for i in 0..count {
-            if let Some(child) = node.child(i as u32) {
+            if let Some(child) = node.child(i) {
                 gather_syntax_errors(child, source_code, errors);
             }
         }

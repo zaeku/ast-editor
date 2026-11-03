@@ -144,6 +144,7 @@ fn collect_markdown_matches<'a>(
 
         matches.push(InspectMatch {
             capture_name: kind.to_string(),
+            name: None,
             start_line,
             end_line,
             start_id: line_id_at(repository, file_key_opt, start_line),

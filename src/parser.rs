@@ -75,16 +75,7 @@ impl ParserManager {
 /// context. `ParserManager` keeps one parser between calls and needs a lock to
 /// do it; this pays for a parser instead.
 fn parse_code_sync(ext: &str, code: &str) -> Result<tree_sitter::Tree> {
-    let grammar = config::grammar_for_extension(ext)
-        .with_context(|| format!("Unsupported file extension: {}", ext))?;
-    let language = grammar
-        .language()
-        .with_context(|| format!("No tree-sitter grammar for {}", grammar.name))?;
-
-    let mut parser = Parser::new();
-    parser.set_language(&language)?;
-    let tree = parser.parse(code, None).context("Failed to parse code")?;
-    Ok(tree)
+    ast_query::parse(ext, code).map(|(tree, _)| tree)
 }
 
 fn get_context_name(node: tree_sitter::Node, code: &str) -> Option<String> {
@@ -197,7 +188,7 @@ pub(crate) fn compute_parent_contexts(filepath: &str, content: &str) -> Vec<Opti
 
                 let count = node.child_count();
                 for i in (0..count).rev() {
-                    if let Some(child) = node.child(i as u32) {
+                    if let Some(child) = node.child(i) {
                         visit_stack.push((child, next_context.clone()));
                     }
                 }

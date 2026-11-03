@@ -27,7 +27,7 @@ build:
 
 # Lint, then run the whole suite.
 test: lint
-    cargo test
+    cargo test --workspace
 
 # Format with rustfmt's defaults.
 fmt:
@@ -37,8 +37,8 @@ fmt:
 
 # Lint, and check the formatting.
 lint:
-    cargo fmt --check
-    cargo clippy --all-targets
+    cargo fmt --all --check
+    cargo clippy --workspace --all-targets
 
 # The generator runs as a test, so this is a subset of what `test` does.
 

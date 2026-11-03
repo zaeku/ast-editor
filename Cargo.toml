@@ -29,6 +29,8 @@ exclude = [
 
 [workspace]
 members = ["crates/ast-query"]
+# The decision and board layers are repositories of their own inside this tree.
+exclude = ["decisions", "kanban"]
 
 [dependencies]
 # Core parser

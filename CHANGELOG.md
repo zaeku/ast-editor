@@ -4,6 +4,21 @@ What changed for someone who uses `ast-editor`, newest first. Why it changed is
 in the commit that changed it, and what the project holds true is in
 `decisions/`.
 
+## 0.6.2 — 2026-11-03
+
+### Added
+
+- **`inspect` names the definitions a template matched.** Each match of a
+  named definition carries `"name"`, such as `"name": "alpha"` for
+  `fn alpha()`. A match with no name, such as an arrow function, an import or
+  a C function returning a pointer, carries none, and the matches a template
+  finds are the ones it found before.
+
+### Changed
+
+- **The grammars run on tree-sitter 0.27.1**, and Swift's grammar is 0.7.4.
+  `--version` names each one.
+
 ## 0.6.1 — 2026-10-21
 
 ### Changed

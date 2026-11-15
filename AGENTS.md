@@ -115,21 +115,22 @@ quotes would run it.
 **`jj describe` on a change that already has one replaces it silently.** Read
 `jj log` first, and resolve a revset to a commit id before passing it to `-r`.
 
-**Commit unsigned and sign before pushing.** `master` on the remote requires a
-signature, and signing each commit as it is made puts a hardware approval in the
-middle of every change. `jj sign` signs what `revsets.sign` names, which is what
-is still mutable — everything not yet pushed. Then `jj git push`.
+**Let the push sign.** `master` on the remote requires a signature, and signing
+each commit as it is made puts a hardware approval in the middle of every
+change. `revsets.git-sign-on-push` moves all of it to the push: set it once per
+clone with `jj config set --repo revsets.git-sign-on-push '~signed() & mine()'`,
+and `jj git push` signs the commits it is about to send, in a separate operation
+before it sends them. The default is `none()`, and the setting lives under
+`~/.config/jj/repos/` rather than in the repository, so a fresh clone starts
+without it. One approval per commit that leaves, and none while you work.
 
-**Do not sign what is already pushed.** The remote refuses a non-fast-forward,
-so a re-signed commit that is already there cannot land. `mutable()` excludes
-them for the same reason, so a bare `jj sign` is already the safe one.
-
-**Unsign `@` after signing, with `jj unsign -r @`.** `revsets.sign` reaches
-descendants too, so `@` is signed whenever anything is. `signing.behavior` is
-`keep`, every `jj` command rewrites `@`, and a rewrite preserves the signature
-by asking for it again — so a signed `@` turns `jj status` into a hardware
-prompt. Unsigning after the push costs nothing: `@` is neither pushed nor the
-parent of anything.
+**It leaves `@` alone, which is the point.** A push sends what the remote does
+not have, and `@` is never part of that, so the push does not sign it. That
+matters because `signing.behavior` is `keep`, every `jj` command rewrites `@`,
+and a rewrite preserves the signature by asking for it again — a signed `@`
+turns `jj status` into a hardware prompt. So never sign `@` by hand. The older
+sequence was `jj sign`, then `jj unsign -r @`, then push; use it only where
+`revsets.git-sign-on-push` is unset.
 
 **Write a change description from what the change does, not from what it was
 for.** A description is true of the diff or it is false, and whoever reads one

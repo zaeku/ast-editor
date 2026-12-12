@@ -48,7 +48,7 @@ tracing = "0.1"
 tracing-subscriber = { version = "0.3", features = ["env-filter"] }
 regex = "1.10.4"
 comrak = { version = "1.4.0", default-features = false }
-similar = { version = "2.7.0", features = ["text"] }
+similar = { version = "3.3", features = ["text"] }
 ast-query = { path = "crates/ast-query", version = "0.1.0" }
 
 [profile.release]

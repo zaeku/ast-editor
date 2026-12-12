@@ -214,8 +214,8 @@
         },
         "return_ids": {
           "type": "boolean",
-          "default": false,
-          "description": "If true, answers with the new file's lines, each as an id|line row. Set to false to omit them and save tokens."
+          "default": true,
+          "description": "Answers with the new file's lines, each as an id|line row, so the next edit needs no view. Set to false to omit them for a large file."
         }
       },
       "required": [

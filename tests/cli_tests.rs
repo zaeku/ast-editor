@@ -624,6 +624,20 @@ fn create_refuses_empty_stdin() {
     assert!(!file.exists());
 }
 
+/// A create with no `--return-ids` still answers with the id of every line it
+/// wrote, so the next edit needs no view.
+#[test]
+fn create_answers_with_ids_by_default() {
+    let (_, out) = create_from_stdin("create_default_ids.txt", b"first\nsecond\n");
+    assert!(
+        out.status.success(),
+        "{}",
+        String::from_utf8_lossy(&out.stderr)
+    );
+    let stdout = String::from_utf8_lossy(&out.stdout);
+    assert!(stdout.contains("1#") && stdout.contains("2#"), "{}", stdout);
+}
+
 /// A query that does not compile is not a query that found nothing: nothing
 /// ran, so the call did not do what it was asked (D-01M28HCSAMTEFS).
 #[test]

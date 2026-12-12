@@ -121,7 +121,7 @@ a block in it, `view` reads that block's lines, `edit` changes them, and
 does exist, so an existing file is only ever edited:
 
 ```bash
-ast-editor create src/new.rs --return-ids <<'EOF'
+ast-editor create src/new.rs <<'EOF'
 fn main() {}
 EOF
 ```

@@ -246,7 +246,7 @@ Write a new file and answer with its lines, each as an id|line row, when asked. 
 |---|---|---|---|
 | `content` | `string` | yes | Initial text content of the file. On the command line, stdin supplies it when this is omitted, so `ast-editor create <file> <<'EOF'` writes the heredoc. |
 | `filepath` | `string` | yes | Path to the file to write, relative to the working directory or absolute |
-| `return_ids` | `boolean` |  | If true, answers with the new file's lines, each as an id\|line row. Set to false to omit them and save tokens. |
+| `return_ids` | `boolean` |  | Answers with the new file's lines, each as an id\|line row, so the next edit needs no view. Set to false to omit them for a large file. |
 
 ### An example
 

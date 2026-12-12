@@ -131,7 +131,7 @@ exactly. A range can follow the path the way `sed -n '40,80p'` takes one.
 * A long line counts against the line cap in {{segment_length}}-character units,
   so a call answers with fewer rows when the lines are long. The wrapping width
   is a display choice and does not change what a call costs.
-* `create` with `return_ids` is not capped. It answers with the ids of every
+* `create`'s answer is not capped. It answers with the ids of every
   line it wrote, so a file it has just written needs no read to be edited.
 
 ```bash
@@ -209,7 +209,7 @@ file to change part of it is how a file gets truncated when something goes
 wrong halfway.
 
 ```bash
-ast-editor create src/new.rs --content 'fn main() {}' --return-ids
+ast-editor create src/new.rs --content 'fn main() {}'
 ```
 
 Without `--content`, the file's text is read from stdin, so a heredoc works

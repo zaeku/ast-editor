@@ -26,7 +26,7 @@ pub(crate) fn create_lines(
 
     std::fs::write(filepath, content)?;
 
-    let return_ids_bool = return_ids.unwrap_or(false);
+    let return_ids_bool = return_ids.unwrap_or(true);
 
     let setup_db_and_fetch = || -> Result<(Option<String>, Option<String>, usize, u64)> {
         let meta = repository.init_session(filepath, false)?;

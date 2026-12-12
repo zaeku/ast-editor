@@ -321,7 +321,7 @@ syntax check.
 
 ## Building
 
-Rust 1.88 or newer.
+Rust 1.89 or newer.
 
 ```bash
 just build       # or: cargo build --release

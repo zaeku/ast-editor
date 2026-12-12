@@ -3331,7 +3331,7 @@ fn a_markdown_dump_carries_the_node_names_and_the_text_at_the_leaves() {
         "  Heading [1:1 - 1:7]",
         "    Text [1:3 - 1:7] \"Title\"",
         "  Paragraph [3:1",
-        "    Code [3:14 - 3:24] \"inline code\"",
+        "    Code [3:13 - 3:25] \"inline code\"",
     ] {
         assert!(
             text.contains(wanted),

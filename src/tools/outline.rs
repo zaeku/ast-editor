@@ -171,7 +171,7 @@ fn format_comrak_node<'a>(
         let mut leaf_text = None;
         match &data.value {
             comrak::nodes::NodeValue::Text(s) => {
-                leaf_text = Some(s.as_str());
+                leaf_text = Some(s.as_ref());
             }
             comrak::nodes::NodeValue::Code(c) => {
                 leaf_text = Some(c.literal.as_str());

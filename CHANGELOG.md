@@ -4,6 +4,15 @@ What changed for someone who uses `ast-editor`, newest first. Why it changed is
 in the commit that changed it, and what the project holds true is in
 `decisions/`.
 
+## 0.6.3 — 2026-12-13
+
+### Added
+
+- **`create` reads the file's text from stdin** when `--content` is absent,
+  so `ast-editor create <file> <<'EOF'` writes the heredoc the way `cat >`
+  does. Empty stdin is no content, and the call is still refused with
+  `Missing content`.
+
 ## 0.6.2 — 2026-11-03
 
 ### Added

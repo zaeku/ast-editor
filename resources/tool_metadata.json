@@ -210,7 +210,7 @@
         },
         "content": {
           "type": "string",
-          "description": "Initial text content of the file."
+          "description": "Initial text content of the file. On the command line, stdin supplies it when this is omitted, so `ast-editor create <file> <<'EOF'` writes the heredoc."
         },
         "return_ids": {
           "type": "boolean",

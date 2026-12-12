@@ -264,6 +264,15 @@ wrong halfway.
 ast-editor create src/new.rs --content 'fn main() {}' --return-ids
 ```
 
+Without `--content`, the file's text is read from stdin, so a heredoc works
+the way it does with `cat >`:
+
+```bash
+ast-editor create package.json <<'EOF'
+{ "name": "example" }
+EOF
+```
+
 ```text
 1#77cf|1
 2#bcb4|2

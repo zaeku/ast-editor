@@ -121,9 +121,12 @@ a block in it, `view` reads that block's lines, `edit` changes them, and
 does exist, so an existing file is only ever edited:
 
 ```bash
-ast-editor create src/new.rs --content 'fn main() {}
-' --return-ids
+ast-editor create src/new.rs --return-ids <<'EOF'
+fn main() {}
+EOF
 ```
+
+Without `--content`, stdin is the file's text, the way `cat >` takes it.
 
 This document and its references are carried inside the binary, so they are
 readable wherever it is: `ast-editor skill` prints this page, `ast-editor skill

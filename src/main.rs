@@ -162,12 +162,29 @@ async fn run_edit(args: &[String]) -> anyhow::Result<String> {
 /// output rather than the JSON-RPC envelope around it.
 async fn call_once(tool: &str, args: &[String]) -> anyhow::Result<String> {
     let tool = crate::cli::resolve(tool)?;
+    use std::io::{IsTerminal, Read};
     // Asking what a tool takes is a question, not a mistake: answer it rather
     // than refusing the call and listing the options in the complaint.
     if args.iter().any(|arg| arg == "--help" || arg == "-h") {
         return crate::cli::help_for(&tool);
     }
-    let arguments = crate::cli::arguments(&tool, args)?;
+    let mut arguments = crate::cli::arguments(&tool, args)?;
+    // `create <file> <<'EOF'` takes the file's text from stdin, as `cat >` does.
+    // Empty stdin, as a harness's /dev/null gives, adds nothing and leaves the
+    // missing-content refusal in place.
+    if tool == "create" {
+        if let Some(given) = arguments.as_object_mut() {
+            if !given.contains_key("content") && !std::io::stdin().is_terminal() {
+                let mut content = String::new();
+                std::io::stdin()
+                    .read_to_string(&mut content)
+                    .context("Failed to read the file's content from stdin")?;
+                if !content.is_empty() {
+                    given.insert("content".to_string(), serde_json::Value::String(content));
+                }
+            }
+        }
+    }
     call_with(&tool, arguments).await
 }
 

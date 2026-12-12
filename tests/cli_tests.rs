@@ -583,6 +583,47 @@ fn the_first_call_may_be_an_edit() {
     );
 }
 
+/// Run `create <file>` with `input` on stdin.
+fn create_from_stdin(name: &str, input: &[u8]) -> (std::path::PathBuf, std::process::Output) {
+    let file = scratch(name, "");
+    std::fs::remove_file(&file).unwrap();
+    let mut child = Command::new(env!("CARGO_BIN_EXE_ast-editor"))
+        .args(["create", file.to_str().unwrap()])
+        .env("AST_EDITOR_CACHE_DIR", store_for(name))
+        .stdin(std::process::Stdio::piped())
+        .stdout(std::process::Stdio::piped())
+        .stderr(std::process::Stdio::piped())
+        .spawn()
+        .expect("failed to run ast-editor");
+    {
+        use std::io::Write;
+        child.stdin.take().unwrap().write_all(input).unwrap();
+    }
+    (file, child.wait_with_output().unwrap())
+}
+
+/// `create <file> <<'EOF'` writes the heredoc, the way `cat > <file>` does.
+#[test]
+fn create_takes_content_from_stdin() {
+    let text = "{\n  \"name\": \"x\"\n}\n";
+    let (file, out) = create_from_stdin("create_stdin.json", text.as_bytes());
+    assert!(
+        out.status.success(),
+        "{}",
+        String::from_utf8_lossy(&out.stderr)
+    );
+    assert_eq!(std::fs::read_to_string(&file).unwrap(), text);
+}
+
+/// Empty stdin is no content: the call is refused and no file appears.
+#[test]
+fn create_refuses_empty_stdin() {
+    let (file, out) = create_from_stdin("create_empty_stdin.txt", b"");
+    assert!(!out.status.success());
+    assert!(String::from_utf8_lossy(&out.stderr).contains("Missing content"));
+    assert!(!file.exists());
+}
+
 /// A query that does not compile is not a query that found nothing: nothing
 /// ran, so the call did not do what it was asked (D-01M28HCSAMTEFS).
 #[test]

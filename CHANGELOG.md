@@ -12,6 +12,8 @@ in the commit that changed it, and what the project holds true is in
   back as an `id|line` row, so the next edit needs no `view`.
   `--no-return-ids` (or `return_ids: false`) omits them, as for a large file
   that will not be edited.
+- **The parser runs on tree-sitter 0.27.2**, whose fixes include a parse error
+  at the very end of a file that 0.27.1 could fail to report.
 
 ## 0.6.3 — 2026-12-13
 

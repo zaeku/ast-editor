@@ -238,7 +238,7 @@ pub(crate) fn compute_sha256(path: &str) -> Result<String> {
         }
         hasher.update(&buffer[..n]);
     }
-    Ok(format!("{:x}", hasher.finalize()))
+    Ok(crate::tools::line_id::to_hex(&hasher.finalize()))
 }
 
 /// Whether a file's syntax can be checked at all: the grammar directory names
@@ -336,10 +336,9 @@ pub(crate) fn init_file_entry(filepath: &str, create_if_not_exists: bool) -> Res
 
     // Create a new entry
     use sha1::{Digest, Sha1};
-    let file_key = format!(
-        "{:x}",
-        Sha1::digest(format!("{}-{}-{}", filepath, file_hash, now).as_bytes())
-    );
+    let file_key = crate::tools::line_id::to_hex(&Sha1::digest(
+        format!("{}-{}-{}", filepath, file_hash, now).as_bytes(),
+    ));
 
     // Read the file and populate rows
     let content = fs::read_to_string(filepath).context("Failed to read file content")?;

@@ -122,7 +122,18 @@ pub(crate) fn compute_stored_hash(content: &str) -> String {
     use sha1::{Digest, Sha1};
     let mut hasher = Sha1::new();
     hasher.update(content.as_bytes());
-    format!("{:x}", hasher.finalize())[..16].to_string()
+    to_hex(&hasher.finalize())[..16].to_string()
+}
+
+/// Lowercase hex, two digits per byte.
+pub(crate) fn to_hex(bytes: &[u8]) -> String {
+    use std::fmt::Write;
+    bytes
+        .iter()
+        .fold(String::with_capacity(bytes.len() * 2), |mut s, b| {
+            let _ = write!(s, "{b:02x}");
+            s
+        })
 }
 
 /// A hash of the line with every space removed, so respacing it does not
@@ -157,5 +168,14 @@ mod tests {
     #[test]
     fn the_default_op_is_the_one_an_insert_names() {
         assert_eq!(EditOp::default(), EditOp::InsertAfter);
+    }
+
+    /// Pins SHA-1-derived values: ids and stored hashes are persisted, so a
+    /// dependency bump that changed them would orphan every existing session.
+    #[test]
+    fn hashes_match_known_sha1_answers() {
+        assert_eq!(compute_stored_hash("hello"), "aaf4c61ddcc5e8a2");
+        assert_eq!(compute_stored_hash("fn main() {}"), "246e7f3460e4fa48");
+        assert_eq!(compute_line_hash(""), "da39");
     }
 }

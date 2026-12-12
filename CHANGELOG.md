@@ -4,6 +4,15 @@ What changed for someone who uses `ast-editor`, newest first. Why it changed is
 in the commit that changed it, and what the project holds true is in
 `decisions/`.
 
+## 0.6.4 — 2026-12-13
+
+### Changed
+
+- **`create` answers with its line ids by default.** Every line it wrote comes
+  back as an `id|line` row, so the next edit needs no `view`.
+  `--no-return-ids` (or `return_ids: false`) omits them, as for a large file
+  that will not be edited.
+
 ## 0.6.3 — 2026-12-13
 
 ### Added

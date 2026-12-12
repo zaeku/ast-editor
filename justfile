@@ -75,7 +75,7 @@ release LEVEL='patch' EXECUTE='':
         echo 'A release, in order:'
         echo '  1. write the CHANGELOG section for the version being cut'
         echo '  2. cargo release {{LEVEL}}     the version in Cargo.toml, and nothing else'
-        echo '  3. jj sign && jj git push      master requires a signature'
+        echo '  3. jj git push                 signs what it sends (revsets.git-sign-on-push)'
         echo '  4. just install                so the fences ask this build'
         echo '  5. cargo run --bin check       in decisions/, which refuses a stale binary'
         echo '  6. just publish'
@@ -89,7 +89,7 @@ release LEVEL='patch' EXECUTE='':
     fi
     cargo release {{LEVEL}} --no-confirm --execute --no-push --no-publish --no-tag
     just install
-    echo 'Now: sign and push, run the decision layer'"'"'s check, then `just publish`.'
+    echo 'Now: push, run the decision layer'"'"'s check, then `just publish`.'
 
 # The check `cargo publish` runs builds the packaged copy under its own target
 # directory: in the shared one it takes over the dev binary's fingerprint, and

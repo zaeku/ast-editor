@@ -4,6 +4,16 @@ What changed for someone who uses `ast-editor`, newest first. Why it changed is
 in the commit that changed it, and what the project holds true is in
 `decisions/`.
 
+## 0.6.5 — 2026-12-13
+
+### Changed
+
+- **`outline` of a Markdown file places inline code on its backticks.** The
+  range of a `Code` node now starts and ends on the backticks rather than on
+  the text between them, so `` `inline code` `` at column 13 reads
+  `Code [3:13 - 3:25]` where it read `Code [3:14 - 3:24]`.
+- **Building from source needs Rust 1.89**, up from 1.88.
+
 ## 0.6.4 — 2026-12-13
 
 ### Changed

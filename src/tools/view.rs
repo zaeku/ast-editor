@@ -53,6 +53,12 @@ pub(crate) fn view_lines(
     let total_bytes = std::path::Path::new(filepath).metadata()?.len();
 
     let mut parts = Vec::new();
+    if !meta.changed_outside.is_empty() {
+        parts.push(format!(
+            "  \"changed_outside\": {}",
+            serde_json::to_string(&meta.changed_outside)?
+        ));
+    }
     parts.push(format!(
         "  \"enclosing_contexts\": {}",
         serde_json::to_string(&enclosing_list)?

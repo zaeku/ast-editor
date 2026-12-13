@@ -1,4 +1,4 @@
-use crate::tools::line_id::LineEdit;
+use crate::tools::line_id::{ChangedOutside, LineEdit};
 use crate::tools::repository::FileStore;
 use crate::tools::syntax::{validate_syntax, SyntaxValidationResult};
 use anyhow::Result;
@@ -6,11 +6,15 @@ use std::fs;
 
 /// Reconcile the entry with disk when the file changed under us, so that an
 /// edit or a preview operates on the current state.
-fn resync_if_stale(repository: &impl FileStore, filepath: &str, edits: &[LineEdit]) -> Result<()> {
+fn resync_if_stale(
+    repository: &impl FileStore,
+    filepath: &str,
+    edits: &[LineEdit],
+) -> Result<ChangedOutside> {
     // Reconcile before the read path can, so the lines this batch targets are
     // checked for having survived rather than silently re-identified.
     let Some(file_key) = repository.get_file_key(filepath)? else {
-        return Ok(());
+        return Ok(ChangedOutside::default());
     };
 
     let mut start_ids = Vec::new();
@@ -172,9 +176,12 @@ async fn apply_batch(
     on_rejected: OnRejectedParse,
     parser_manager: &crate::parser::ParserManager,
 ) -> Result<String> {
-    resync_if_stale(repository, filepath, &edits)?;
+    let mut changed_outside = resync_if_stale(repository, filepath, &edits)?;
 
     let meta = repository.init_session(filepath, false)?;
+    if changed_outside.is_empty() {
+        changed_outside = meta.changed_outside;
+    }
     let file_key = meta.file_key;
 
     let line_ending = if repository.get_file_crlf(&file_key)? {
@@ -350,6 +357,12 @@ async fn apply_batch(
         // One run to a row, the way the ids are printed, so a long answer is
         // read down a column rather than across a line.
         fields.push(format!("\"renumbered\": [\n{}\n  ]", ranges.join(",\n")));
+    }
+    if !changed_outside.is_empty() {
+        fields.push(format!(
+            "\"changed_outside\": {}",
+            serde_json::to_string(&changed_outside)?
+        ));
     }
     if let Some(warns) = warnings {
         fields.push(format!("\"warnings\": {}", serde_json::to_string(&warns)?));

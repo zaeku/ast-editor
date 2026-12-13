@@ -1687,6 +1687,83 @@ fn deleting_a_line_names_the_run_that_moved_up() {
     assert_eq!(runs[0]["line_numbers"][1].as_u64().unwrap(), 3);
 }
 
+/// A blank line deleted below another and one added above it are two lines:
+/// the deleted one's id is retired rather than handed to the added one, so an
+/// edit still naming it is refused instead of rewriting a different blank.
+#[test]
+fn a_copy_added_from_outside_does_not_take_a_crossed_copys_id() {
+    let file = scratch("crossed_copies.txt", "y\nx\n}\n}\ny\ny\n\ny\n\n\nx\ny\n");
+    let before = line_ids("crossed", &file);
+    std::fs::write(&file, "y\nx\n}\n}\n\ny\ny\n\n\nx\n").unwrap();
+    let after = line_ids("crossed", &file);
+    assert!(
+        !after.contains(&before[8]),
+        "the deleted blank's id {} went to another line: {after:?}",
+        before[8]
+    );
+
+    let out = run_script(
+        "crossed",
+        &file,
+        &format!("replace {} ```\nMARK\n```\n", before[8]),
+    );
+    assert!(
+        !out.status.success(),
+        "an edit naming a deleted line was not refused"
+    );
+    assert_eq!(
+        std::fs::read_to_string(&file).unwrap(),
+        "y\nx\n}\n}\n\ny\ny\n\n\nx\n"
+    );
+}
+
+/// The edit that finds a change from outside names the ids it made stale and
+/// the lines carrying ids the caller has not seen.
+#[test]
+fn an_edit_says_which_ids_changed_outside() {
+    let file = scratch("outside.txt", "one\ntwo\nthree\nfour\nfive\nsix\n");
+    let before = line_ids("outside", &file);
+    std::fs::write(&file, "one\nthree\n  four\nfour and a half\nfive\nsix\n").unwrap();
+
+    let out = run_script(
+        "outside",
+        &file,
+        &format!("replace {} ```\nSIX\n```\n", before[5]),
+    );
+    assert!(
+        out.status.success(),
+        "{}",
+        String::from_utf8_lossy(&out.stderr)
+    );
+    let answer = json_block(&out.stdout);
+    let changed = &answer["changed_outside"];
+    let mut stale: Vec<&str> = changed["refused_ids"]
+        .as_array()
+        .unwrap_or_else(|| panic!("no changed_outside: {answer}"))
+        .iter()
+        .map(|id| id.as_str().unwrap())
+        .collect();
+    stale.sort();
+    let mut wanted = vec![before[1].as_str(), before[3].as_str()];
+    wanted.sort();
+    assert_eq!(stale, wanted, "{answer}");
+    assert_eq!(
+        changed["read_again"],
+        serde_json::json!(["3,4"]),
+        "{answer}"
+    );
+
+    let again = run_script(
+        "outside",
+        &file,
+        &format!("replace {} ```\nONE\n```\n", before[0]),
+    );
+    assert!(
+        json_block(&again.stdout).get("changed_outside").is_none(),
+        "an edit after no change from outside reported one"
+    );
+}
+
 /// `delete a,a` addresses one line twice, which is a span of one and not an
 /// error: the ends of a span may meet.
 #[test]

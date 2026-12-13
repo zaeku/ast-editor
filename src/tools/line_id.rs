@@ -13,6 +13,25 @@ pub(crate) struct FileEntry {
     pub mtime: i64,
     pub is_supported: bool,
     pub warning_message: Option<String>,
+    /// What reconciling a change from outside did to the ids, when this call
+    /// is the one that found it (D-01M9PZEC3XR4DV).
+    #[serde(default)]
+    pub changed_outside: ChangedOutside,
+}
+
+/// What a change from outside did to the ids. The two lists do not pair up:
+/// one names ids an edit would now refuse, the other the ranges, in the form
+/// `view` reads, of lines whose ids the caller has not seen.
+#[derive(Debug, serde::Serialize, serde::Deserialize, Clone, Default, PartialEq)]
+pub(crate) struct ChangedOutside {
+    pub refused_ids: Vec<String>,
+    pub read_again: Vec<String>,
+}
+
+impl ChangedOutside {
+    pub(crate) fn is_empty(&self) -> bool {
+        self.refused_ids.is_empty() && self.read_again.is_empty()
+    }
 }
 
 #[derive(Debug, Serialize, Deserialize, Clone, Copy, PartialEq, Eq, Default)]

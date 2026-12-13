@@ -8,7 +8,8 @@ use std::time::{SystemTime, UNIX_EPOCH};
 use super::buffer::{load_buffer, LineBuffer};
 use super::file_entry::{compute_sha256, init_file_entry, reconcile_index};
 use super::line_id::{
-    compute_line_hash, compute_normalized_hash, compute_stored_hash, FileEntry, LineEdit,
+    compute_line_hash, compute_normalized_hash, compute_stored_hash, ChangedOutside, FileEntry,
+    LineEdit,
 };
 use super::store::{get_db_connection, PREVIEW_TTL_SECONDS};
 
@@ -38,7 +39,12 @@ pub(crate) trait FileStore: Send + Sync {
     fn get_file_crlf(&self, file_key: &str) -> Result<bool>;
     fn get_file_key(&self, filepath: &str) -> Result<Option<String>>;
     fn find_matching_lines(&self, file_key: &str, pattern: &regex::Regex) -> Result<Vec<usize>>;
-    fn smart_resync(&self, filepath: &str, file_key: &str, start_ids: &[String]) -> Result<()>;
+    fn smart_resync(
+        &self,
+        filepath: &str,
+        file_key: &str,
+        start_ids: &[String],
+    ) -> Result<ChangedOutside>;
     fn create_preview(&self, filepath: &str, edits: &[LineEdit]) -> Result<String>;
     fn take_preview(&self, filepath: &str, preview_id: &str) -> Result<Vec<LineEdit>>;
 }
@@ -233,8 +239,13 @@ impl FileStore for SqliteFileStore {
         }
     }
 
-    fn smart_resync(&self, filepath: &str, file_key: &str, start_ids: &[String]) -> Result<()> {
+    fn smart_resync(
+        &self,
+        filepath: &str,
+        file_key: &str,
+        start_ids: &[String],
+    ) -> Result<ChangedOutside> {
         let mut conn = get_db_connection()?;
-        reconcile_index(&mut conn, file_key, filepath, start_ids).map(|_| ())
+        reconcile_index(&mut conn, file_key, filepath, start_ids).map(|(_, changed)| changed)
     }
 }

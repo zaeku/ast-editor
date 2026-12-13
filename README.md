@@ -201,6 +201,10 @@ Apply edits transactionally to a file. Answers with the lines it wrote, each as 
   `renumbered`, each entry a run of lines the batch
   left at a new number, each naming the ids of its first and last line and where
   those two landed.
+* When the file changed outside the tool since it was last read, the answer of
+  `edit` or `view` carries `changed_outside`: `refused_ids`, the ids an edit
+  would now refuse, and `read_again`, the ranges to `view` for ids not yet
+  seen.
 * Content is line-terminated text: an empty payload is no lines, so a `replace`
   with one deletes the line.
 

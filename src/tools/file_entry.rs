@@ -1,11 +1,11 @@
 use anyhow::{bail, Context, Result};
 
 use crate::tools::line_id::{
-    compute_normalized_hash, compute_stored_hash, parse_line_id, FileEntry,
+    compute_normalized_hash, compute_stored_hash, parse_line_id, ChangedOutside, FileEntry,
 };
 use crate::tools::store::{cleanup_stale_sessions, create_tables, get_db_connection};
 use rusqlite::{Connection, OptionalExtension};
-use std::collections::{HashMap, VecDeque};
+use std::collections::{HashMap, HashSet, VecDeque};
 use std::fs;
 use std::time::{SystemTime, UNIX_EPOCH};
 
@@ -25,7 +25,7 @@ pub(crate) fn reconcile_index(
     file_key: &str,
     filepath: &str,
     start_ids: &[String],
-) -> Result<usize> {
+) -> Result<(usize, ChangedOutside)> {
     let current: Option<(String, i64, usize)> = conn.query_row(
         "SELECT file_hash, mtime, (SELECT COUNT(*) FROM lines WHERE file_key = ?1) FROM files WHERE file_key = ?1",
         [file_key],
@@ -65,7 +65,7 @@ pub(crate) fn reconcile_index(
             && *stored_mtime == disk_mtime
             && *line_count == disk.len()
         {
-            return Ok(*line_count);
+            return Ok((*line_count, ChangedOutside::default()));
         }
     }
 
@@ -115,26 +115,23 @@ pub(crate) fn reconcile_index(
     // has to be refused by the second. Handing one out twice gives two lines
     // the same id, and an edit addressed to it then takes whichever comes
     // first (D-01M27KBH6NNXZJ, D-01M280K52X35JE).
-    let mut taken: std::collections::HashSet<i64> = assigned.iter().flatten().copied().collect();
-    let mut claim = |slot: &mut Option<i64>, queue: &mut VecDeque<i64>| {
-        while let Some(seq) = queue.pop_front() {
-            if taken.insert(seq) {
-                *slot = Some(seq);
-                return;
-            }
-        }
-    };
+    let mut taken: HashSet<i64> = assigned.iter().flatten().copied().collect();
+    let old_position: HashMap<i64, usize> = index
+        .iter()
+        .enumerate()
+        .map(|(position, (seq, _, _))| (*seq, position))
+        .collect();
 
     // A moved line reads as a delete plus an insert. Where an inserted line
     // matches a retired one exactly, it is that same line in a new place, so
     // it keeps its identity.
-    for (new_idx, slot) in assigned.iter_mut().enumerate() {
-        if slot.is_none() {
-            if let Some(queue) = retired.get_mut(disk_hashes[new_idx].as_str()) {
-                claim(slot, queue);
-            }
-        }
-    }
+    reclaim(
+        &mut assigned,
+        &disk_refs,
+        retired,
+        &old_position,
+        &mut taken,
+    );
 
     // Then the same pass ignoring whitespace, so a formatter respacing the
     // file leaves every line holding the id the agent already has.
@@ -142,13 +139,14 @@ pub(crate) fn reconcile_index(
         .iter()
         .map(|line| compute_normalized_hash(line))
         .collect();
-    for (new_idx, slot) in assigned.iter_mut().enumerate() {
-        if slot.is_none() {
-            if let Some(queue) = respaced.get_mut(disk_norms[new_idx].as_str()) {
-                claim(slot, queue);
-            }
-        }
-    }
+    let norm_refs: Vec<&str> = disk_norms.iter().map(String::as_str).collect();
+    reclaim(
+        &mut assigned,
+        &norm_refs,
+        respaced,
+        &old_position,
+        &mut taken,
+    );
 
     let stored_next: i64 = conn
         .query_row(
@@ -208,7 +206,111 @@ pub(crate) fn reconcile_index(
     )?;
     tx.commit()?;
 
-    Ok(seqs.len())
+    Ok((seqs.len(), changed_outside(&index, &seqs, &disk_hashes)))
+}
+
+/// Hands retired ids back to the lines that lack one and share their key, but
+/// only where that keeps the copies of the key in the order they held. A copy
+/// that would cross one already placed is a new line rather than the old one
+/// moved, and its old id is retired so that an edit naming it is refused
+/// (D-01M280K52X35JE, D-01M27JNJJDYSWD).
+fn reclaim(
+    assigned: &mut [Option<i64>],
+    keys: &[&str],
+    mut queues: HashMap<&str, VecDeque<i64>>,
+    old_position: &HashMap<i64, usize>,
+    taken: &mut HashSet<i64>,
+) {
+    let mut copies: HashMap<&str, Vec<usize>> = HashMap::new();
+    for (position, key) in keys.iter().enumerate() {
+        copies.entry(*key).or_default().push(position);
+    }
+    for (key, positions) in copies {
+        let Some(queue) = queues.get_mut(key) else {
+            continue;
+        };
+        // Where the nearest placed copy below each one used to be.
+        let mut upper = vec![None; positions.len()];
+        let mut below = None;
+        for (j, &position) in positions.iter().enumerate().rev() {
+            upper[j] = below;
+            if let Some(seq) = assigned[position] {
+                below = Some(old_position[&seq]);
+            }
+        }
+        let mut lower: Option<usize> = None;
+        for (j, &position) in positions.iter().enumerate() {
+            if let Some(seq) = assigned[position] {
+                lower = lower.max(Some(old_position[&seq]));
+                continue;
+            }
+            // The queue is in old file order, so an id at or above `lower` can
+            // never fit a later copy either and is dropped for good.
+            while let Some(&seq) = queue.front() {
+                let was = old_position[&seq];
+                if taken.contains(&seq) || lower.is_some_and(|l| was <= l) {
+                    queue.pop_front();
+                    continue;
+                }
+                if upper[j].is_none_or(|u| was < u) {
+                    queue.pop_front();
+                    taken.insert(seq);
+                    assigned[position] = Some(seq);
+                    lower = Some(was);
+                }
+                break;
+            }
+        }
+    }
+}
+
+/// The ids the index held that no line carries now, and the ranges of lines
+/// carrying an id the index did not hold (D-01M9PZEC3XR4DV).
+fn changed_outside(
+    index: &[(i64, String, String)],
+    seqs: &[i64],
+    disk_hashes: &[String],
+) -> ChangedOutside {
+    let held: HashSet<(i64, &str)> = index
+        .iter()
+        .map(|(seq, hash, _)| (*seq, hash.as_str()))
+        .collect();
+    let holds: HashSet<(i64, &str)> = seqs
+        .iter()
+        .zip(disk_hashes)
+        .map(|(seq, hash)| (*seq, hash.as_str()))
+        .collect();
+    let refused_ids = index
+        .iter()
+        .filter(|(seq, hash, _)| !holds.contains(&(*seq, hash.as_str())))
+        // Printed the way a view prints it, with the hash cut to four digits.
+        .map(|(seq, hash, _)| format!("{:x}#{}", seq, hash.get(..4).unwrap_or(hash)))
+        .collect();
+    let mut line_numbers: Vec<(usize, usize)> = Vec::new();
+    for (position, (seq, hash)) in seqs.iter().zip(disk_hashes).enumerate() {
+        if held.contains(&(*seq, hash.as_str())) {
+            continue;
+        }
+        let number = position + 1;
+        match line_numbers.last_mut() {
+            Some(run) if run.1 + 1 == number => run.1 = number,
+            _ => line_numbers.push((number, number)),
+        }
+    }
+    let read_again = line_numbers
+        .into_iter()
+        .map(|(first, last)| {
+            if first == last {
+                first.to_string()
+            } else {
+                format!("{first},{last}")
+            }
+        })
+        .collect();
+    ChangedOutside {
+        refused_ids,
+        read_again,
+    }
 }
 
 pub(crate) fn is_binary_file(path: &str) -> Result<bool> {
@@ -310,17 +412,20 @@ pub(crate) fn init_file_entry(filepath: &str, create_if_not_exists: bool) -> Res
         // The one gate every entry point passes through: a file that moved
         // under us is reconciled here, not rebuilt, so the ids an agent is
         // holding survive whatever happened outside the tool.
-        let total_lines = if unchanged {
+        let (total_lines, changed_outside) = if unchanged {
             conn.execute(
                 "UPDATE files SET last_accessed_at = ?1 WHERE file_key = ?2;",
                 rusqlite::params![now, file_key],
             )
             .context("Failed to update last_accessed_at for a reused entry")?;
-            conn.query_row(
-                "SELECT COUNT(*) FROM lines WHERE file_key = ?1",
-                rusqlite::params![file_key],
-                |row| row.get(0),
-            )?
+            (
+                conn.query_row(
+                    "SELECT COUNT(*) FROM lines WHERE file_key = ?1",
+                    rusqlite::params![file_key],
+                    |row| row.get(0),
+                )?,
+                ChangedOutside::default(),
+            )
         } else {
             reconcile_index(&mut conn, &file_key, filepath, &[])?
         };
@@ -331,6 +436,7 @@ pub(crate) fn init_file_entry(filepath: &str, create_if_not_exists: bool) -> Res
             mtime,
             is_supported,
             warning_message,
+            changed_outside,
         });
     }
 
@@ -408,5 +514,6 @@ pub(crate) fn init_file_entry(filepath: &str, create_if_not_exists: bool) -> Res
         mtime,
         is_supported,
         warning_message,
+        changed_outside: ChangedOutside::default(),
     })
 }

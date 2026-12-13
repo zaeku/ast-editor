@@ -4,6 +4,26 @@ What changed for someone who uses `ast-editor`, newest first. Why it changed is
 in the commit that changed it, and what the project holds true is in
 `decisions/`.
 
+## 0.6.6 — 2026-12-13
+
+### Added
+
+- **`edit` and `view` say what a change from outside did to the ids.** When
+  the file changed outside the tool since it was last read, the answer carries
+  `changed_outside`: `refused_ids`, the ids an edit would now refuse, and
+  `read_again`, the ranges to `view` for lines whose ids are not yet seen,
+  written the way `view` takes them (`"5"`, `"8,9"`). The two lists do not
+  pair up.
+
+### Fixed
+
+- **An id deleted from outside no longer moves to another copy of its line.**
+  When a blank line, a `}` or any repeated line was deleted in one place and
+  added in another, the deleted line's id could go to the added one, and an
+  edit naming it rewrote that line. A reappearing line now keeps an old id only
+  where that leaves its copies in their order; otherwise it gets a new id, and
+  an edit naming the old one is refused.
+
 ## 0.6.5 — 2026-12-13
 
 ### Changed

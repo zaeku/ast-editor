@@ -4,6 +4,16 @@ What changed for someone who uses `ast-editor`, newest first. Why it changed is
 in the commit that changed it, and what the project holds true is in
 `decisions/`.
 
+## 0.6.7 — 2026-12-13
+
+### Fixed
+
+- **`inspect` and `outline` report a change from outside too.** Both
+  reconcile the file the way `view` and `edit` do, but answered without
+  `changed_outside`, and since only the call that finds a change reports it,
+  a change they found first was never reported at all. Their answers now
+  carry the field.
+
 ## 0.6.6 — 2026-12-13
 
 ### Added

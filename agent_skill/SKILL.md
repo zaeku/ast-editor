@@ -99,8 +99,8 @@ contiguous and in order, so its two ends give the number of every line between
 them. A `delete` writes nothing, so it answers with no rows block, only the run
 that moved up into the hole.
 
-When `view` or `edit` finds the file changed outside the tool since it was last
-read, a `changed_outside` object says what that did to the ids. `refused_ids` lists
+When `view`, `edit`, `inspect` or `outline` finds the file changed outside the
+tool since it was last read, a `changed_outside` object says what that did to the ids. `refused_ids` lists
 every id an edit would now refuse. `read_again` lists ranges in the form `view`
 takes, such as `"5"` or `"8,9"`, holding lines whose ids are not yet seen. The
 two lists do not pair up. Ids that kept their line are not listed; they resolve

@@ -1764,6 +1764,47 @@ fn an_edit_says_which_ids_changed_outside() {
     );
 }
 
+/// `inspect` and `outline` reconcile a change from outside too, and the call
+/// that reconciles it is the only one that can report it.
+#[test]
+fn inspect_and_outline_say_which_ids_changed_outside() {
+    for (test, tool) in [("inspout", "inspect"), ("outlout", "outline")] {
+        let file = scratch("outside.rs", "fn a() {\n    1\n}\n\nfn b() {\n    2\n}\n");
+        let before = line_ids(test, &file);
+        std::fs::write(&file, "fn a() {\n    1\n}\n\nfn c() {\n    3\n}\n").unwrap();
+
+        let path = file.to_str().unwrap();
+        let out = if tool == "inspect" {
+            ast_editor(test, &["inspect", path, "--template", "functions"])
+        } else {
+            ast_editor(test, &["outline", path])
+        };
+        assert!(
+            out.status.success(),
+            "{}",
+            String::from_utf8_lossy(&out.stderr)
+        );
+        let answer = json_block(&out.stdout);
+        let changed = &answer["changed_outside"];
+        assert_eq!(
+            changed["refused_ids"],
+            serde_json::json!([before[4], before[5]]),
+            "{tool}: {answer}"
+        );
+        assert_eq!(
+            changed["read_again"],
+            serde_json::json!(["5,6"]),
+            "{tool}: {answer}"
+        );
+
+        let view = ast_editor(test, &["view", path]);
+        assert!(
+            json_block(&view.stdout).get("changed_outside").is_none(),
+            "{tool}: the view after it reported the change again"
+        );
+    }
+}
+
 /// `delete a,a` addresses one line twice, which is a span of one and not an
 /// error: the ends of a span may meet.
 #[test]

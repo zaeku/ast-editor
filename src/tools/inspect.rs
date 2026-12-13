@@ -101,9 +101,11 @@ pub(crate) async fn run_inspect(
     // JIT entry pre-caching
     let repository = SqliteFileStore;
     let mut file_key_opt = None;
+    let mut changed = crate::tools::line_id::ChangedOutside::default();
     match repository.init_session(&args.filepath, false) {
         Ok(meta) => {
             file_key_opt = Some(meta.file_key);
+            changed = meta.changed_outside;
         }
         Err(e) => {
             tracing::warn!(
@@ -116,7 +118,10 @@ pub(crate) async fn run_inspect(
     if lang_name == "markdown" {
         return Ok(Inspected {
             blocks: Vec::new(),
-            report: run_markdown_inspect(&code, &args, &repository, &file_key_opt)?,
+            report: crate::tools::formatter::with_changed_outside(
+                run_markdown_inspect(&code, &args, &repository, &file_key_opt)?,
+                &changed,
+            )?,
         });
     }
 
@@ -250,7 +255,10 @@ pub(crate) async fn run_inspect(
 
     Ok(Inspected {
         blocks,
-        report: serde_json::to_string_pretty(&result)?,
+        report: crate::tools::formatter::with_changed_outside(
+            serde_json::to_string_pretty(&result)?,
+            &changed,
+        )?,
     })
 }
 

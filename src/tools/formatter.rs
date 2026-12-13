@@ -1,4 +1,4 @@
-use crate::tools::line_id::compute_line_hash;
+use crate::tools::line_id::{compute_line_hash, ChangedOutside};
 use crate::tools::repository::FileStore;
 use anyhow::Result;
 
@@ -312,6 +312,21 @@ pub(crate) fn fence_language(filepath: &str) -> &'static str {
         .and_then(|e| e.to_str())
         .unwrap_or("");
     crate::config::language_for_extension(ext).unwrap_or("text")
+}
+
+/// A JSON answer with `changed_outside` put first, when the call that built it
+/// is the one that reconciled a change from outside (D-01M9PZEC3XR4DV).
+pub(crate) fn with_changed_outside(report: String, changed: &ChangedOutside) -> Result<String> {
+    if changed.is_empty() {
+        return Ok(report);
+    }
+    let mut answer: serde_json::Map<String, serde_json::Value> = serde_json::from_str(&report)?;
+    answer.shift_insert(
+        0,
+        "changed_outside".to_string(),
+        serde_json::to_value(changed)?,
+    );
+    Ok(serde_json::to_string_pretty(&answer)?)
 }
 
 #[cfg(test)]

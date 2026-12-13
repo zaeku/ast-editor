@@ -181,7 +181,8 @@ moved up into the hole; a `replace` given no lines answers the same
 way, because it is the same edit.
 
 When the file changed outside the tool since it was last read, the answer of
-`edit` or `view` carries `changed_outside`. `refused_ids` lists every id an edit
+`view`, `edit`, `inspect` or `outline` carries `changed_outside`. The call that
+finds the change is the only one that reports it. `refused_ids` lists every id an edit
 would now refuse: lines deleted, and lines whose text changed. `read_again`
 lists ranges in the form `view` takes, such as `"5"` or `"8,9"`, holding lines
 whose ids are not yet seen. The two lists do not pair up. Ids that kept their

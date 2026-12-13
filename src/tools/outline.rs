@@ -286,10 +286,10 @@ async fn outline_report(filepath: &str, parser_manager: &Arc<ParserManager>) -> 
     let lang_name = language_name(ext)?;
 
     let repository = SqliteFileStore;
-    let file_key_opt = repository
-        .init_session(filepath, false)
-        .ok()
-        .map(|meta| meta.file_key);
+    let (file_key_opt, changed) = match repository.init_session(filepath, false) {
+        Ok(meta) => (Some(meta.file_key), meta.changed_outside),
+        Err(_) => (None, Default::default()),
+    };
 
     // Markdown is read by comrak, not by a grammar, so its headings are the
     // outline. The markdown path already finds them; they come back as
@@ -328,7 +328,10 @@ async fn outline_report(filepath: &str, parser_manager: &Arc<ParserManager>) -> 
             total_lines: code.lines().count(),
             outline: headings,
         };
-        return Ok(serde_json::to_string_pretty(&report)?);
+        return crate::tools::formatter::with_changed_outside(
+            serde_json::to_string_pretty(&report)?,
+            &changed,
+        );
     }
 
     let (tree, language) = parser_manager
@@ -351,7 +354,7 @@ async fn outline_report(filepath: &str, parser_manager: &Arc<ParserManager>) -> 
             &lang_name,
         ),
     };
-    Ok(serde_json::to_string_pretty(&report)?)
+    crate::tools::formatter::with_changed_outside(serde_json::to_string_pretty(&report)?, &changed)
 }
 
 #[cfg(test)]
